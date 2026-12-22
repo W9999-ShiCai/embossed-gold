@@ -322,9 +322,6 @@
     }
 
     function calcExtraLabor(size, weight) {
-      if (size.id === "2寸" && Math.abs(weight - 3.0) < 1e-9) {
-        return LABOR_STEP_FEE;
-      }
       const overweight = Math.max(0, weight - size.minWeight);
       const steps = Math.floor((overweight + 1e-9) / LABOR_STEP_WEIGHT);
       return steps * LABOR_STEP_FEE;
