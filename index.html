@@ -81,10 +81,50 @@
 
     .price-meta {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
       font-size: 0.88rem;
       color: var(--muted);
+    }
+
+    .mini-btn {
+      padding: 4px 10px;
+      font-size: 0.82rem;
+      border: 1px solid #d5c8b1;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      background: #f3ece0;
+    }
+
+    .manual-price-box {
+      display: none;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: #fffdf8;
+      border: 1px dashed #d5c8b1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+    }
+
+    .manual-price-box.open {
+      display: flex;
+    }
+
+    .manual-price-box input {
+      width: 140px;
+      padding: 7px 10px;
+      font-size: 0.95rem;
+      border: 1px solid #cbb99a;
+      border-radius: 8px;
     }
 
     .grid {
@@ -218,12 +258,21 @@
 
       <div class="price-bar">
         <div class="price-main">
-          今日報價金價：<span id="goldPriceText">15,395</span> 元／錢
+          今日報價金價：<span id="goldPriceText">15,600</span> 元／錢
         </div>
         <div class="price-meta">
           <span id="priceDateText">2026/12/22</span>
           <span id="priceStatus">參考牌價</span>
+          <button type="button" class="mini-btn" id="refreshPriceBtn">重抓牌價</button>
+          <button type="button" class="mini-btn" id="toggleManualBtn">修改金價</button>
         </div>
+      </div>
+
+      <div class="manual-price-box" id="manualPriceBox">
+        <label for="manualPriceInput"><strong>自訂報價金價（元／錢）：</strong></label>
+        <input type="text" id="manualPriceInput" inputmode="numeric" placeholder="例如 15600" />
+        <button type="button" class="mini-btn" id="applyManualBtn">套用</button>
+        <button type="button" class="mini-btn" id="clearManualBtn">恢復自動同步</button>
       </div>
 
       <div class="grid">
@@ -247,7 +296,7 @@
       <div class="summary">
         <div class="row">
           <span>黃金金額（免稅，金重 × 金價）</span>
-          <strong id="goldAmountText">$15,395</strong>
+          <strong id="goldAmountText">$15,600</strong>
         </div>
         <div class="row">
           <span>工資（未稅）</span>
@@ -259,11 +308,11 @@
         </div>
         <div class="row total-excl">
           <span>總計（未稅）</span>
-          <span id="totalExclText">$27,195</span>
+          <span id="totalExclText">$27,400</span>
         </div>
         <div class="row total-incl">
           <span>總計（含稅）</span>
-          <span id="totalInclText">$27,785</span>
+          <span id="totalInclText">$27,990</span>
         </div>
       </div>
 
@@ -282,12 +331,16 @@
 
   <script>
     const GOLD_OFFSET = 750;
-    const DEFAULT_BASE_GOLD_PRICE = 14645;
-    const DEFAULT_GOLD_PRICE = DEFAULT_BASE_GOLD_PRICE + GOLD_OFFSET; // 15395
+    const DEFAULT_BAR_SELL_PRICE = 14850;
+    const DEFAULT_GOLD_PRICE = DEFAULT_BAR_SELL_PRICE + GOLD_OFFSET; // 15600
     const LABOR_STEP_WEIGHT = 3.0;
     const LABOR_STEP_FEE = 500;
-    const SIZE_2_3QIAN_EXTRA = 300;
+    const SIZE_2_3QIAN_EXTRA = 500;
     const WEIGHT_STEP = 0.05;
+    const SYNC_INTERVAL_MS = 60 * 1000;
+    const CACHE_KEY = "w9999_allbeauty_gold_cache_v1";
+    const MANUAL_KEY = "w9999_manual_gold_v1";
+    const GOLD_SOURCE_URL = "https://www.allbeauty.com.tw/GoldPrice/";
 
     const SIZES = [
       { id: "2寸", label: "2寸（台寸）", panel: "約寬6cmX高5cm", minWeight: 1.00, maxWeight: 3.00, baseLabor: 11800 },
@@ -302,6 +355,9 @@
     ];
 
     let currentGoldPrice = DEFAULT_GOLD_PRICE;
+    let priceLabel = "參考牌價";
+    let isManualPrice = false;
+    let isSyncing = false;
     let currentSizeId = SIZES[0].id;
     let currentWeight = SIZES[0].minWeight;
 
@@ -309,6 +365,12 @@
     const weightInput = document.getElementById("weightInput");
     const minusBtn = document.getElementById("minusBtn");
     const plusBtn = document.getElementById("plusBtn");
+    const refreshPriceBtn = document.getElementById("refreshPriceBtn");
+    const toggleManualBtn = document.getElementById("toggleManualBtn");
+    const manualPriceBox = document.getElementById("manualPriceBox");
+    const manualPriceInput = document.getElementById("manualPriceInput");
+    const applyManualBtn = document.getElementById("applyManualBtn");
+    const clearManualBtn = document.getElementById("clearManualBtn");
 
     function formatDollar(num) {
       return "$" + Math.round(num).toLocaleString("zh-Hant-TW");
@@ -332,6 +394,25 @@
       return extra;
     }
 
+    function getTaiwanDateStr() {
+      return new Date().toLocaleDateString("zh-TW", {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      });
+    }
+
+    function getTaiwanTimeStr() {
+      return new Date().toLocaleTimeString("zh-TW", {
+        timeZone: "Asia/Taipei",
+        hour12: false,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
     function render() {
       const size = getCurrentSize();
       const weight = currentWeight;
@@ -344,15 +425,8 @@
       const totalExcl = goldAmount + laborSubtotal;
       const totalIncl = totalExcl + taxAmount;
 
-      const now = new Date();
-      const dateStr = now.toLocaleDateString("zh-TW", {
-        timeZone: "Asia/Taipei",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-      });
-
-      document.getElementById("priceDateText").textContent = dateStr;
+      document.getElementById("priceDateText").textContent = getTaiwanDateStr();
+      document.getElementById("priceStatus").textContent = priceLabel;
       document.getElementById("goldPriceText").textContent =
         Math.round(currentGoldPrice).toLocaleString("zh-Hant-TW");
       document.getElementById("panelSizeText").textContent = `黃金版面：${size.panel}`;
@@ -395,6 +469,114 @@
       weightInput.value = currentWeight.toFixed(2);
     }
 
+    function loadSavedPriceState() {
+      try {
+        const manualRaw = localStorage.getItem(MANUAL_KEY);
+        if (manualRaw) {
+          const manualNum = parseFloat(manualRaw);
+          if (!Number.isNaN(manualNum) && manualNum > 1000) {
+            currentGoldPrice = manualNum;
+            isManualPrice = true;
+            priceLabel = "自訂牌價";
+            manualPriceInput.value = String(Math.round(manualNum));
+            return;
+          }
+        }
+        const cacheRaw = localStorage.getItem(CACHE_KEY);
+        if (cacheRaw) {
+          const cache = JSON.parse(cacheRaw);
+          if (cache && typeof cache.price === "number" && cache.price > 5000) {
+            currentGoldPrice = cache.price;
+            priceLabel = cache.time ? `快取牌價 (${cache.time})` : "快取牌價";
+          }
+        }
+      } catch (_) {}
+    }
+
+    function parseGoldBarSellPrice(html) {
+      const cleanText = html
+        .replace(/<script[\s\S]*?<\/script>/gi, " ")
+        .replace(/<style[\s\S]*?<\/style>/gi, " ")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/ /gi, " ")
+        .replace(/\s+/g, " ");
+
+      const match = cleanText.match(/黃金條塊\s*([\d,]+(?:\.\d+)?)\s*([\d,]+(?:\.\d+)?)/);
+      if (match && match[1]) {
+        const sellPrice = parseFloat(match[1].replace(/,/g, ""));
+        if (!Number.isNaN(sellPrice) && sellPrice > 5000) {
+          return sellPrice;
+        }
+      }
+      return null;
+    }
+
+    function buildSourceUrlWithBust() {
+      const sep = GOLD_SOURCE_URL.includes("?") ? "&" : "?";
+      return `${GOLD_SOURCE_URL}${sep}_t=${Date.now()}`;
+    }
+
+    async function fetchAllbeautyGoldPrice() {
+      const bustedSource = buildSourceUrlWithBust();
+      const endpoints = [
+        "https://api.allorigins.win/raw?url=" + encodeURIComponent(bustedSource),
+        "https://corsproxy.io/?" + encodeURIComponent(bustedSource),
+        "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(bustedSource)
+      ];
+
+      for (const url of endpoints) {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 7000);
+          const res = await fetch(url, {
+            cache: "no-store",
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          if (!res.ok) continue;
+          const html = await res.text();
+          const barSell = parseGoldBarSellPrice(html);
+          if (barSell) {
+            return barSell + GOLD_OFFSET;
+          }
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    async function syncGoldPrice(force = false) {
+      if (isSyncing) return;
+      if (isManualPrice && !force) return;
+
+      isSyncing = true;
+      const prevLabel = priceLabel;
+      priceLabel = "同步中...";
+      render();
+
+      const synced = await fetchAllbeautyGoldPrice();
+      if (synced) {
+        const updatedAt = getTaiwanTimeStr();
+        currentGoldPrice = synced;
+        isManualPrice = false;
+        priceLabel = `即時牌價 (${updatedAt})`;
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify({
+            price: synced,
+            date: getTaiwanDateStr(),
+            time: updatedAt,
+            ts: Date.now()
+          }));
+        } catch (_) {}
+      } else if (!isManualPrice) {
+        priceLabel = prevLabel === "同步中..."
+          ? (currentGoldPrice === DEFAULT_GOLD_PRICE ? "參考牌價" : "快取牌價")
+          : prevLabel;
+      }
+
+      isSyncing = false;
+      render();
+    }
+
     sizeSelect.addEventListener("change", () => {
       currentSizeId = sizeSelect.value;
       const size = getCurrentSize();
@@ -434,36 +616,58 @@
       }
     });
 
-    async function syncGoldPrice() {
-      const statusEl = document.getElementById("priceStatus");
-      try {
-        const proxyUrl =
-          "https://api.allorigins.win/raw?url=" +
-          encodeURIComponent("https://rate.bot.com.tw/gold?Lang=zh-TW");
-        const res = await fetch(proxyUrl, { cache: "no-store" });
-        if (!res.ok) throw new Error("fetch failed");
-        const html = await res.text();
-        const match = html.match(/黃金條塊[\s\S]*?<td[^>]*>[\s\S]*?<td[^>]*>\s*([\d,]+)/);
-        if (match && match[1]) {
-          const parsed = parseFloat(match[1].replace(/,/g, ""));
-          if (!Number.isNaN(parsed) && parsed > 5000) {
-            currentGoldPrice = parsed + GOLD_OFFSET;
-            statusEl.textContent = "即時牌價";
-            render();
-            return;
-          }
-        }
-        throw new Error("parse failed");
-      } catch (_) {
-        currentGoldPrice = DEFAULT_GOLD_PRICE;
-        statusEl.textContent = "參考牌價";
-        render();
+    refreshPriceBtn.addEventListener("click", () => {
+      isManualPrice = false;
+      try { localStorage.removeItem(MANUAL_KEY); } catch (_) {}
+      syncGoldPrice(true);
+    });
+
+    toggleManualBtn.addEventListener("click", () => {
+      manualPriceBox.classList.toggle("open");
+      if (manualPriceBox.classList.contains("open")) {
+        manualPriceInput.value = String(Math.round(currentGoldPrice));
+        manualPriceInput.focus();
       }
-    }
+    });
+
+    applyManualBtn.addEventListener("click", () => {
+      const raw = parseFloat(manualPriceInput.value.replace(/,/g, ""));
+      if (Number.isNaN(raw) || raw <= 1000) return;
+      currentGoldPrice = raw;
+      isManualPrice = true;
+      priceLabel = "自訂牌價";
+      try { localStorage.setItem(MANUAL_KEY, String(raw)); } catch (_) {}
+      manualPriceBox.classList.remove("open");
+      render();
+    });
+
+    clearManualBtn.addEventListener("click", () => {
+      isManualPrice = false;
+      try { localStorage.removeItem(MANUAL_KEY); } catch (_) {}
+      manualPriceBox.classList.remove("open");
+      syncGoldPrice(true);
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && !isManualPrice) {
+        syncGoldPrice(false);
+      }
+    });
+
+    window.addEventListener("focus", () => {
+      if (!isManualPrice) syncGoldPrice(false);
+    });
+
+    setInterval(() => {
+      if (document.visibilityState === "visible" && !isManualPrice) {
+        syncGoldPrice(false);
+      }
+    }, SYNC_INTERVAL_MS);
 
     initSizes();
+    loadSavedPriceState();
     render();
-    syncGoldPrice();
+    syncGoldPrice(false);
   </script>
 </body>
 </html>
