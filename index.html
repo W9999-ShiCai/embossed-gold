@@ -1,99 +1,500 @@
-<div class="quote-card">
-  <div class="row">
-    <span>黃金金額（免稅）</span>
-    <strong id="goldAmount">3,079 元</strong>
-  </div>
-  <div class="row">
-    <span>工資明細</span>
-    <strong id="laborAmount">1,200 元</strong>
-  </div>
-  <div class="row">
-    <span>營業稅（僅工資 5%）</span>
-    <strong id="taxAmount">60 元</strong>
-  </div>
-
-  <div class="total-grid">
-    <div class="total-box untaxed">
-      <div class="label">預估未稅總價</div>
-      <div class="price" id="totalUntaxed">4,279 元</div>
-      <div class="note">黃金 ＋ 工資</div>
-    </div>
-
-    <div class="total-box taxed">
-      <div class="label">預估含稅總價</div>
-      <div class="price" id="totalTaxed">4,339 元</div>
-      <div class="note">含工資 5% 營業稅（可開立發票）</div>
-    </div>
-  </div>
-</div>
-
-<style>
-  .quote-card {
-    border: 1px solid #e6dec8;
-    border-radius: 14px;
-    padding: 20px;
-    background: #fffdf9;
-  }
-  .row {
-    display: flex;
-    justify-content: space-between;
-    padding: 10px 0;
-    border-bottom: 1px dashed #ede5d3;
-  }
-  .total-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-top: 16px;
-  }
-  .total-box {
-    border-radius: 12px;
-    padding: 14px 16px;
-  }
-  .total-box.untaxed {
-    background: #f7f4ec;
-    border: 1px solid #dfd6c0;
-  }
-  .total-box.taxed {
-    background: #fbf3dc;
-    border: 2px solid #b58928;
-  }
-  .total-box .label {
-    font-size: 14px;
-    color: #5c4b26;
-    font-weight: 600;
-  }
-  .total-box .price {
-    font-size: 26px;
-    font-weight: 700;
-    color: #9e6b00;
-    margin: 4px 0;
-  }
-  .total-box .note {
-    font-size: 12px;
-    color: #7a6d52;
-  }
-  @media (max-width: 600px) {
-    .total-grid {
-      grid-template-columns: 1fr;
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>W999.9浮雕金牌-試算表</title>
+  <style>
+    :root {
+      --bg: #f8f5ef;
+      --card: #ffffff;
+      --ink: #221d16;
+      --muted: #6c6255;
+      --gold: #b58429;
+      --gold-dark: #8e6317;
+      --line: #e5dccb;
+      --line-btn: #06c755;
+      --line-btn-dark: #05a847;
+      --soft: #fcfaf6;
     }
-  }
-</style>
 
-<script>
-  function renderQuote(gold, labor) {
-    const tax = Math.round(labor * 0.05); // 若原本有四捨五入/無條件進位規則可替換
-    const untaxed = gold + labor;
-    const taxed = untaxed + tax;
+    * {
+      box-sizing: border-box;
+    }
 
-    const fmt = (n) => n.toLocaleString('zh-TW') + ' 元';
-    document.getElementById('goldAmount').textContent = fmt(gold);
-    document.getElementById('laborAmount').textContent = fmt(labor);
-    document.getElementById('taxAmount').textContent = fmt(tax);
-    document.getElementById('totalUntaxed').textContent = fmt(untaxed);
-    document.getElementById('totalTaxed').textContent = fmt(taxed);
-  }
+    body {
+      margin: 0;
+      padding: 20px 14px 40px;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
 
-  // 範例呼叫：依你的尺寸與金重算出 gold、labor 後傳入
-  renderQuote(3079, 1200);
-</script>
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 8px 24px rgba(34, 29, 22, 0.06);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.45rem;
+      color: var(--gold-dark);
+    }
+
+    .sub {
+      margin: 0 0 16px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .price-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+    }
+
+    .price-main {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .price-main span {
+      color: var(--gold-dark);
+      font-size: 1.2rem;
+    }
+
+    .price-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .price-status {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 600px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .field-hint {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    select,
+    input[type="text"] {
+      width: 100%;
+      padding: 11px 12px;
+      font-size: 1rem;
+      border: 1px solid #d5c8b1;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .weight-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .step-btn {
+      width: 44px;
+      height: 44px;
+      flex: 0 0 44px;
+      border: 1px solid #d5c8b1;
+      border-radius: 10px;
+      background: var(--soft);
+      color: var(--ink);
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .step-btn:active {
+      background: #efe6d5;
+    }
+
+    .summary {
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 0;
+      border-bottom: 1px dashed #e6dcc8;
+      font-size: 0.96rem;
+    }
+
+    .row:last-child {
+      border-bottom: none;
+    }
+
+    .row.total-excl {
+      margin-top: 6px;
+      padding-top: 10px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .row.total-incl {
+      padding-top: 8px;
+      font-size: 1.22rem;
+      font-weight: 800;
+      color: var(--gold-dark);
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 14px 0 18px;
+      align-items: center;
+    }
+
+    .btn-line {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 22px;
+      border-radius: 10px;
+      background: var(--line-btn);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 4px 12px rgba(6, 199, 85, 0.22);
+    }
+
+    .btn-line:hover {
+      background: var(--line-btn-dark);
+    }
+
+    .notice {
+      font-size: 0.88rem;
+      color: var(--muted);
+      background: #fcfbf8;
+      border-left: 3px solid var(--gold);
+      padding: 12px 14px;
+      border-radius: 0 10px 10px 0;
+    }
+
+    .notice ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    .notice li {
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>W999.9浮雕金牌-試算表</h1>
+      <p class="sub">本試算僅供參考，實際成交金額與製作細節以工廠確認為準。</p>
+
+      <div class="price-bar">
+        <div class="price-main">
+          今日報價金價：<span id="goldPriceText">15,395</span> 元／錢
+        </div>
+        <div class="price-meta">
+          <span id="priceDateText"></span>
+          <span class="price-status" id="priceStatus">參考牌價</span>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="field">
+          <label for="sizeSelect">尺寸規格</label>
+          <select id="sizeSelect"></select>
+          <div class="field-hint" id="panelSizeText">黃金版面：約寬6cmX高5cm</div>
+        </div>
+
+        <div class="field">
+          <label for="weightInput">金重（錢）</label>
+          <div class="weight-row">
+            <button type="button" class="step-btn" id="minusBtn" aria-label="減少金重">－</button>
+            <input type="text" id="weightInput" inputmode="decimal" autocomplete="off" />
+            <button type="button" class="step-btn" id="plusBtn" aria-label="增加金重">＋</button>
+          </div>
+          <div class="field-hint" id="weightRangeText">最輕1.00~最重3.00 錢</div>
+        </div>
+      </div>
+
+      <div class="summary">
+        <div class="row">
+          <span>黃金金額（免稅，金重 × 金價）</span>
+          <strong id="goldAmountText">$0</strong>
+        </div>
+        <div class="row">
+          <span>工資（未稅）</span>
+          <strong id="laborDetailText">$0</strong>
+        </div>
+        <div class="row">
+          <span>營業稅（僅工資 5%）</span>
+          <strong id="taxAmountText">$0</strong>
+        </div>
+        <div class="row total-excl">
+          <span>總計（未稅）</span>
+          <span id="totalExclText">$0</span>
+        </div>
+        <div class="row total-incl">
+          <span>總計（含稅）</span>
+          <span id="totalInclText">$0</span>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <a
+          class="btn-line"
+          href="https://lin.ee/N1hfhdA"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          聯繫 LINE 客服（@w9999）
+        </a>
+      </div>
+
+      <div class="notice">
+        <strong>訂製與報價說明</strong>
+        <ul>
+          <li>每件商品隨貨附上純金保單。</li>
+          <li>黃金牌價隨國際盤波動，實際成交金額以當日確認下單為準。</li>
+          <li>依稅法規定黃金免徵營業稅，5% 營業稅僅就工資計算。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GOLD_OFFSET = 750;
+    const DEFAULT_BASE_GOLD_PRICE = 14645;
+    const DEFAULT_GOLD_PRICE = DEFAULT_BASE_GOLD_PRICE + GOLD_OFFSET; // 15395
+    const LABOR_STEP_WEIGHT = 3.0;
+    const LABOR_STEP_FEE = 500;
+    const WEIGHT_STEP = 0.05;
+
+    // 尺寸設定：label, panel（黃金版面）, minWeight（最輕金重）, maxWeight（最重金重）, baseLabor（原工資）
+    const SIZES = [
+      { id: "2寸", label: "2寸（台寸）", panel: "約寬6cmX高5cm", minWeight: 1.00, maxWeight: 3.00, baseLabor: 11800 },
+      { id: "3寸", label: "3寸（台寸）", panel: "約寬9cmX高7cm", minWeight: 2.00, maxWeight: 10.00, baseLabor: 13800 },
+      { id: "4寸", label: "4寸（台寸）", panel: "約寬12cmX高9.5cm", minWeight: 3.00, maxWeight: 15.00, baseLabor: 18800 },
+      { id: "5寸", label: "5寸（台寸）", panel: "約寬15cmX高12cm", minWeight: 4.00, maxWeight: 20.00, baseLabor: 23800 },
+      { id: "6寸", label: "6寸（台寸）", panel: "約寬18cmX高13.5cm", minWeight: 5.00, maxWeight: 30.00, baseLabor: 28800 },
+      { id: "7寸", label: "7寸（台寸）", panel: "約寬21cmX高17cm", minWeight: 8.00, maxWeight: 35.00, baseLabor: 39600 },
+      { id: "8寸", label: "8寸（台寸）", panel: "約寬24.5cmX高19.5cm", minWeight: 10.00, maxWeight: 60.00, baseLabor: 52800 },
+      { id: "9寸", label: "9寸（台寸）", panel: "約寬27cmX高21.5cm", minWeight: 20.00, maxWeight: 60.00, baseLabor: 64800 },
+      { id: "1尺", label: "1尺（台寸）", panel: "約寬30cmX高24cm", minWeight: 30.00, maxWeight: 60.00, baseLabor: 79800 }
+    ];
+
+    let currentGoldPrice = DEFAULT_GOLD_PRICE;
+    let currentSizeId = SIZES[0].id;
+    let currentWeight = SIZES[0].minWeight;
+
+    const sizeSelect = document.getElementById("sizeSelect");
+    const weightInput = document.getElementById("weightInput");
+    const minusBtn = document.getElementById("minusBtn");
+    const plusBtn = document.getElementById("plusBtn");
+
+    function formatDollar(num) {
+      return "$" + Math.round(num).toLocaleString("zh-Hant-TW");
+    }
+
+    function roundWeight(val) {
+      return Math.round(val * 100) / 100;
+    }
+
+    function getCurrentSize() {
+      return SIZES.find((s) => s.id === currentSizeId) || SIZES[0];
+    }
+
+    function calcExtraLabor(size, weight) {
+      if (size.id === "2寸" && Math.abs(weight - 3.0) < 1e-9) {
+        return 500;
+      }
+      const overweight = Math.max(0, weight - size.minWeight);
+      const steps = Math.floor((overweight + 1e-9) / LABOR_STEP_WEIGHT);
+      return steps * LABOR_STEP_FEE;
+    }
+
+    function render() {
+      const size = getCurrentSize();
+      const weight = currentWeight;
+
+      const goldAmount = weight * currentGoldPrice;
+      const baseLabor = size.baseLabor;
+      const extraLabor = calcExtraLabor(size, weight);
+      const laborSubtotal = baseLabor + extraLabor;
+      const taxAmount = laborSubtotal * 0.05;
+      const totalExcl = goldAmount + laborSubtotal;
+      const totalIncl = totalExcl + taxAmount;
+
+      const now = new Date();
+      const dateStr = now.toLocaleDateString("zh-TW", {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      });
+      document.getElementById("priceDateText").textContent = dateStr;
+
+      document.getElementById("goldPriceText").textContent =
+        Math.round(currentGoldPrice).toLocaleString("zh-Hant-TW");
+      document.getElementById("panelSizeText").textContent = `黃金版面：${size.panel}`;
+      document.getElementById("weightRangeText").textContent =
+        `最輕${size.minWeight.toFixed(2)}~最重${size.maxWeight.toFixed(2)} 錢`;
+      document.getElementById("goldAmountText").textContent = formatDollar(goldAmount);
+
+      if (extraLabor > 0) {
+        document.getElementById("laborDetailText").textContent =
+          `${formatDollar(laborSubtotal)}（原工資 ${Math.round(baseLabor).toLocaleString("zh-Hant-TW")} + 加重 ${Math.round(extraLabor).toLocaleString("zh-Hant-TW")}）`;
+      } else {
+        document.getElementById("laborDetailText").textContent = formatDollar(laborSubtotal);
+      }
+
+      document.getElementById("taxAmountText").textContent = formatDollar(taxAmount);
+      document.getElementById("totalExclText").textContent = formatDollar(totalExcl);
+      document.getElementById("totalInclText").textContent = formatDollar(totalIncl);
+    }
+
+    function commitWeightInput() {
+      const size = getCurrentSize();
+      const raw = parseFloat(weightInput.value.replace(/,/g, ""));
+      if (Number.isNaN(raw)) {
+        currentWeight = size.minWeight;
+      } else {
+        currentWeight = roundWeight(Math.min(size.maxWeight, Math.max(size.minWeight, raw)));
+      }
+      weightInput.value = currentWeight.toFixed(2);
+      render();
+    }
+
+    function initSizes() {
+      SIZES.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = `${s.label}(最輕${s.minWeight.toFixed(2)}~最重${s.maxWeight.toFixed(2)})`;
+        sizeSelect.appendChild(opt);
+      });
+      sizeSelect.value = currentSizeId;
+      weightInput.value = currentWeight.toFixed(2);
+    }
+
+    sizeSelect.addEventListener("change", () => {
+      currentSizeId = sizeSelect.value;
+      const size = getCurrentSize();
+      currentWeight = size.minWeight;
+      weightInput.value = currentWeight.toFixed(2);
+      render();
+    });
+
+    minusBtn.addEventListener("click", () => {
+      const size = getCurrentSize();
+      currentWeight = roundWeight(Math.max(size.minWeight, currentWeight - WEIGHT_STEP));
+      weightInput.value = currentWeight.toFixed(2);
+      render();
+    });
+
+    plusBtn.addEventListener("click", () => {
+      const size = getCurrentSize();
+      currentWeight = roundWeight(Math.min(size.maxWeight, currentWeight + WEIGHT_STEP));
+      weightInput.value = currentWeight.toFixed(2);
+      render();
+    });
+
+    weightInput.addEventListener("input", () => {
+      const raw = parseFloat(weightInput.value.replace(/,/g, ""));
+      if (!Number.isNaN(raw) && raw >= 0) {
+        currentWeight = raw;
+        render();
+      }
+    });
+
+    weightInput.addEventListener("blur", commitWeightInput);
+    weightInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        commitWeightInput();
+        weightInput.blur();
+      }
+    });
+
+    async function syncGoldPrice() {
+      const statusEl = document.getElementById("priceStatus");
+      try {
+        const proxyUrl =
+          "https://api.allorigins.win/raw?url=" +
+          encodeURIComponent("https://rate.bot.com.tw/gold?Lang=zh-TW");
+        const res = await fetch(proxyUrl, { cache: "no-store" });
+        if (!res.ok) throw new Error("fetch failed");
+        const html = await res.text();
+        const match = html.match(/黃金條塊[\s\S]*?<td[^>]*>[\s\S]*?<td[^>]*>\s*([\d,]+)/);
+        if (match && match[1]) {
+          const parsed = parseFloat(match[1].replace(/,/g, ""));
+          if (!Number.isNaN(parsed) && parsed > 5000) {
+            currentGoldPrice = parsed + GOLD_OFFSET;
+            statusEl.textContent = "即時牌價已更新";
+            render();
+            return;
+          }
+        }
+        throw new Error("parse failed");
+      } catch (_) {
+        currentGoldPrice = DEFAULT_GOLD_PRICE;
+        statusEl.textContent = "參考牌價";
+        render();
+      }
+    }
+
+    initSizes();
+    render();
+    syncGoldPrice();
+  </script>
+</body>
+</html>
