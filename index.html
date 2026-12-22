@@ -286,6 +286,7 @@
     const DEFAULT_GOLD_PRICE = DEFAULT_BASE_GOLD_PRICE + GOLD_OFFSET; // 15395
     const LABOR_STEP_WEIGHT = 3.0;
     const LABOR_STEP_FEE = 500;
+    const SIZE_2_3QIAN_EXTRA = 300;
     const WEIGHT_STEP = 0.05;
 
     const SIZES = [
@@ -324,7 +325,11 @@
     function calcExtraLabor(size, weight) {
       const overweight = Math.max(0, weight - size.minWeight);
       const steps = Math.floor((overweight + 1e-9) / LABOR_STEP_WEIGHT);
-      return steps * LABOR_STEP_FEE;
+      let extra = steps * LABOR_STEP_FEE;
+      if (size.id === "2寸" && Math.abs(weight - 3.0) < 1e-9) {
+        extra += SIZE_2_3QIAN_EXTRA;
+      }
+      return extra;
     }
 
     function render() {
