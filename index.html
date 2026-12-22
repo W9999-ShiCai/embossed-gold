@@ -284,6 +284,8 @@
     const GOLD_OFFSET = 750;
     const DEFAULT_BASE_GOLD_PRICE = 14645;
     const DEFAULT_GOLD_PRICE = DEFAULT_BASE_GOLD_PRICE + GOLD_OFFSET; // 15395
+    const LABOR_STEP_WEIGHT = 3.0;
+    const LABOR_STEP_FEE = 500;
     const WEIGHT_STEP = 0.05;
 
     const SIZES = [
@@ -319,12 +321,23 @@
       return SIZES.find((s) => s.id === currentSizeId) || SIZES[0];
     }
 
+    function calcExtraLabor(size, weight) {
+      if (size.id === "2寸" && Math.abs(weight - 3.0) < 1e-9) {
+        return LABOR_STEP_FEE;
+      }
+      const overweight = Math.max(0, weight - size.minWeight);
+      const steps = Math.floor((overweight + 1e-9) / LABOR_STEP_WEIGHT);
+      return steps * LABOR_STEP_FEE;
+    }
+
     function render() {
       const size = getCurrentSize();
       const weight = currentWeight;
 
       const goldAmount = weight * currentGoldPrice;
-      const laborSubtotal = size.baseLabor;
+      const baseLabor = size.baseLabor;
+      const extraLabor = calcExtraLabor(size, weight);
+      const laborSubtotal = baseLabor + extraLabor;
       const taxAmount = laborSubtotal * 0.05;
       const totalExcl = goldAmount + laborSubtotal;
       const totalIncl = totalExcl + taxAmount;
@@ -344,7 +357,14 @@
       document.getElementById("weightRangeText").textContent =
         `最輕${size.minWeight.toFixed(2)}~最重${size.maxWeight.toFixed(2)} 錢`;
       document.getElementById("goldAmountText").textContent = formatDollar(goldAmount);
-      document.getElementById("laborDetailText").textContent = formatDollar(laborSubtotal);
+
+      if (extraLabor > 0) {
+        document.getElementById("laborDetailText").textContent =
+          `${formatDollar(laborSubtotal)}（原工資 ${Math.round(baseLabor).toLocaleString("zh-Hant-TW")} + 加重 ${Math.round(extraLabor).toLocaleString("zh-Hant-TW")}）`;
+      } else {
+        document.getElementById("laborDetailText").textContent = formatDollar(laborSubtotal);
+      }
+
       document.getElementById("taxAmountText").textContent = formatDollar(taxAmount);
       document.getElementById("totalExclText").textContent = formatDollar(totalExcl);
       document.getElementById("totalInclText").textContent = formatDollar(totalIncl);
