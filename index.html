@@ -337,7 +337,7 @@
     const LABOR_STEP_FEE = 500;
     const SIZE_2_3QIAN_EXTRA = 500;
     const WEIGHT_STEP = 0.05;
-    const SYNC_INTERVAL_MS = 60 * 1000;
+    const SYNC_INTERVAL_MS = 20 * 1000; // 每 20 秒即時同步一次
     const CACHE_KEY = "w9999_allbeauty_gold_cache_v1";
     const MANUAL_KEY = "w9999_manual_gold_v1";
     const GOLD_SOURCE_URL = "https://www.allbeauty.com.tw/GoldPrice/";
@@ -482,6 +482,7 @@
             return;
           }
         }
+        isManualPrice = false;
         const cacheRaw = localStorage.getItem(CACHE_KEY);
         if (cacheRaw) {
           const cache = JSON.parse(cacheRaw);
@@ -521,13 +522,14 @@
       const endpoints = [
         "https://api.allorigins.win/raw?url=" + encodeURIComponent(bustedSource),
         "https://corsproxy.io/?" + encodeURIComponent(bustedSource),
-        "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(bustedSource)
+        "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(bustedSource),
+        "https://thingproxy.freeboard.io/fetch/" + bustedSource
       ];
 
       for (const url of endpoints) {
         try {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 7000);
+          const timer = setTimeout(() => controller.abort(), 5500);
           const res = await fetch(url, {
             cache: "no-store",
             signal: controller.signal
@@ -646,6 +648,13 @@
       try { localStorage.removeItem(MANUAL_KEY); } catch (_) {}
       manualPriceBox.classList.remove("open");
       syncGoldPrice(true);
+    });
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === MANUAL_KEY || e.key === CACHE_KEY) {
+        loadSavedPriceState();
+        render();
+      }
     });
 
     document.addEventListener("visibilitychange", () => {
