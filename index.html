@@ -239,7 +239,7 @@
         </div>
         <div class="price-meta">
           <span id="priceDateText">2026/12/24</span>
-          <span id="priceStatus">參考牌價</span>
+          <span id="priceStatus">金價僅供參考</span>
           <button type="button" class="mini-btn" id="refreshPriceBtn">重抓金價</button>
         </div>
       </div>
@@ -324,7 +324,7 @@
 
     let currentGoldPrice = DEFAULT_GOLD_PRICE;
     let currentUpdatedAtText = "";
-    let priceLabel = "參考牌價";
+    let priceLabel = "金價僅供參考";
     let isSyncing = false;
     let currentSizeId = SIZES[0].id;
     let currentWeight = SIZES[0].minWeight;
@@ -456,7 +456,7 @@
           if (cache && typeof cache.price === "number" && cache.price > 5000) {
             currentGoldPrice = cache.price;
             currentUpdatedAtText = cache.time || "";
-            priceLabel = cache.time ? `快取牌價 (${cache.time})` : "快取牌價";
+            priceLabel = "金價僅供參考";
           }
         }
       } catch (_) {}
@@ -506,7 +506,7 @@
         const twTime = formatIsoToTaiwan(synced.updatedAt) || `${getTaiwanDateStr()} ${getTaiwanTimeStr()}`;
         currentGoldPrice = synced.price;
         currentUpdatedAtText = twTime;
-        priceLabel = "牌價已同步";
+        priceLabel = "金價僅供參考";
         try {
           localStorage.setItem(CACHE_KEY, JSON.stringify({
             price: synced.price,
@@ -515,9 +515,7 @@
           }));
         } catch (_) {}
       } else {
-        priceLabel = prevLabel === "同步中..."
-          ? (currentUpdatedAtText ? `快取牌價 (${currentUpdatedAtText})` : "參考牌價")
-          : prevLabel;
+        priceLabel = prevLabel === "同步中..." ? "金價僅供參考" : prevLabel;
       }
 
       isSyncing = false;
