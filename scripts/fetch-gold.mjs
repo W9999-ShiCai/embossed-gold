@@ -4,7 +4,7 @@ const SOURCE_URLS = [
   "https://www.allbeauty.com.tw/GoldPrice/index.php?mobile=no",
   "https://www.allbeauty.com.tw/GoldPrice/",
 ];
-const OFFSET = Number(process.env.GOLD_OFFSET ?? 750);
+const OFFSET = Number(process.env.GOLD_OFFSET ?? 600);
 
 function decodeHtml(buffer, contentType = "") {
   const charsetMatch = contentType.match(/charset=([\w-]+)/i);
