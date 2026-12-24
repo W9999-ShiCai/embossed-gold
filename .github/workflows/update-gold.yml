@@ -22,7 +22,7 @@ jobs:
 
       - name: Fetch gold price
         env:
-          GOLD_OFFSET: "750"
+          GOLD_OFFSET: "600"
         run: node scripts/fetch-gold.mjs
 
       - name: Commit if changed
