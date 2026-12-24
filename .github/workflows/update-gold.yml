@@ -25,14 +25,41 @@ jobs:
           GOLD_OFFSET: "750"
         run: node scripts/fetch-gold.mjs
 
+     name: Update Gold Price
+
+on:
+  schedule:
+    - cron: "*/30 0-13 * * 1-6"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  update-gold:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Fetch gold price
+        env:
+          GOLD_OFFSET: "750"
+        run: node scripts/fetch-gold.mjs
+
       - name: Commit if changed
-     run: |
-       if [ -z "$(git status --porcelain gold-price.json)" ]; then
-         echo "No price change"
-         exit 0
-       fi
-       git config user.name "github-actions[bot]"
-       git config user.email "41898282+github-actions[bot]@users.noreply.github.io"
-       git add gold-price.json
-       git commit -m "chore: update gold price $(date -u +'%Y-%m-%d %H:%M UTC')"
-       git push
+        run: |
+          if [ -z "$(git status --porcelain gold-price.json)" ]; then
+            echo "No price change"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.io"
+          git add gold-price.json
+          git commit -m "chore: update gold price $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push
