@@ -34,8 +34,8 @@ function parseBarSellPrice(html) {
   const plain = stripTags(html);
 
   const patterns = [
-    /黃金條塊[^0-9]{0,40}?([\d,]{4,7})\s*[,/／\s]\s*([\d,]{4,7})/,
-    /黃金條塊[\s\S]{0,120}?([\d,]{4,7})/,
+    /黃金條塊[^0-9]{0,40}?([\d,]{5,7})\s*[,/／\s]\s*([\d,]{5,7})/,
+    /黃金條塊[\s\S]{0,120}?([\d,]{5,7})/,
   ];
 
   for (const re of patterns) {
@@ -43,7 +43,8 @@ function parseBarSellPrice(html) {
     if (m) {
       const raw = m[1].replace(/,/g, "");
       const num = Number(raw);
-      if (Number.isFinite(num) && num >= 1000) {
+      // 門檻拉高到 5000，避免誤抓年份 2026 或日期
+      if (Number.isFinite(num) && num >= 5000) {
         return { price: num, plain };
       }
     }
