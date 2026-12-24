@@ -18,7 +18,9 @@
       --soft: #fcfaf6;
     }
 
-    * {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
     }
 
@@ -233,10 +235,10 @@
 
       <div class="price-bar">
         <div class="price-main">
-          今日報價金價：<span id="goldPriceText">15,600</span> 元／錢
+          今日報價金價：<span id="goldPriceText">15,590</span> 元／錢
         </div>
         <div class="price-meta">
-          <span id="priceDateText">2026/12/22</span>
+          <span id="priceDateText">2026/12/24</span>
           <span id="priceStatus">參考牌價</span>
           <button type="button" class="mini-btn" id="refreshPriceBtn">重抓金價</button>
         </div>
@@ -263,7 +265,7 @@
       <div class="summary">
         <div class="row">
           <span>黃金金額（免稅，金重 × 金價）</span>
-          <strong id="goldAmountText">$15,600</strong>
+          <strong id="goldAmountText">$15,590</strong>
         </div>
         <div class="row">
           <span>工資（未稅）</span>
@@ -275,11 +277,11 @@
         </div>
         <div class="row total-excl">
           <span>總計（未稅）</span>
-          <span id="totalExclText">$27,400</span>
+          <span id="totalExclText">$27,390</span>
         </div>
         <div class="row total-incl">
           <span>總計（含稅）</span>
-          <span id="totalInclText">$27,990</span>
+          <span id="totalInclText">$27,980</span>
         </div>
       </div>
 
@@ -298,15 +300,15 @@
 
   <script>
     const GOLD_OFFSET = 750;
-    const DEFAULT_BAR_SELL_PRICE = 14850;
-    const DEFAULT_GOLD_PRICE = DEFAULT_BAR_SELL_PRICE + GOLD_OFFSET; // 15600
+    const DEFAULT_BAR_SELL_PRICE = 14840;
+    const DEFAULT_GOLD_PRICE = DEFAULT_BAR_SELL_PRICE + GOLD_OFFSET; // 15590
     const LABOR_STEP_WEIGHT = 3.0;
     const LABOR_STEP_FEE = 500;
     const SIZE_2_3QIAN_EXTRA = 500;
     const WEIGHT_STEP = 0.05;
     const SYNC_INTERVAL_MS = 20 * 1000;
     const CACHE_KEY = "w9999_allbeauty_gold_cache_v1";
-    const GOLD_SOURCE_URL = "https://www.allbeauty.com.tw/GoldPrice/";
+    const GOLD_JSON_URL = "./gold-price.json";
 
     const SIZES = [
       { id: "2寸", label: "2寸（台寸）", panel: "約寬6cmX高5cm", minWeight: 1.00, maxWeight: 3.00, baseLabor: 11800 },
@@ -321,6 +323,7 @@
     ];
 
     let currentGoldPrice = DEFAULT_GOLD_PRICE;
+    let currentUpdatedAtText = "";
     let priceLabel = "參考牌價";
     let isSyncing = false;
     let currentSizeId = SIZES[0].id;
@@ -373,6 +376,21 @@
       });
     }
 
+    function formatIsoToTaiwan(isoStr) {
+      if (!isoStr) return "";
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return "";
+      return d.toLocaleString("zh-TW", {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      });
+    }
+
     function render() {
       const size = getCurrentSize();
       const weight = currentWeight;
@@ -385,7 +403,8 @@
       const totalExcl = goldAmount + laborSubtotal;
       const totalIncl = totalExcl + taxAmount;
 
-      document.getElementById("priceDateText").textContent = getTaiwanDateStr();
+      document.getElementById("priceDateText").textContent =
+        currentUpdatedAtText || getTaiwanDateStr();
       document.getElementById("priceStatus").textContent = priceLabel;
       document.getElementById("goldPriceText").textContent =
         Math.round(currentGoldPrice).toLocaleString("zh-Hant-TW");
@@ -436,62 +455,42 @@
           const cache = JSON.parse(cacheRaw);
           if (cache && typeof cache.price === "number" && cache.price > 5000) {
             currentGoldPrice = cache.price;
+            currentUpdatedAtText = cache.time || "";
             priceLabel = cache.time ? `快取牌價 (${cache.time})` : "快取牌價";
           }
         }
       } catch (_) {}
     }
 
-    function parseGoldBarSellPrice(html) {
-      const cleanText = html
-        .replace(/<script[\s\S]*?<\/script>/gi, " ")
-        .replace(/<style[\s\S]*?<\/style>/gi, " ")
-        .replace(/<[^>]+>/g, " ")
-        .replace(/ /gi, " ")
-        .replace(/\s+/g, " ");
+    async function fetchRepoGoldPrice() {
+      const url = `${GOLD_JSON_URL}?_t=${Date.now()}`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6000);
+      try {
+        const res = await fetch(url, {
+          cache: "no-store",
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        if (!res.ok) return null;
 
-      const match = cleanText.match(/黃金條塊\s*([\d,]+(?:\.\d+)?)\s*([\d,]+(?:\.\d+)?)/);
-      if (match && match[1]) {
-        const sellPrice = parseFloat(match[1].replace(/,/g, ""));
-        if (!Number.isNaN(sellPrice) && sellPrice > 5000) {
-          return sellPrice;
-        }
+        const data = await res.json();
+        const price =
+          typeof data.goldPrice === "number" && data.goldPrice > 5000
+            ? data.goldPrice
+            : typeof data.barSellPrice === "number" && data.barSellPrice > 5000
+              ? data.barSellPrice + (typeof data.offset === "number" ? data.offset : GOLD_OFFSET)
+              : null;
+
+        if (!price) return null;
+        return {
+          price,
+          updatedAt: data.updatedAt || ""
+        };
+      } catch (_) {
+        clearTimeout(timer);
+        return null;
       }
-      return null;
-    }
-
-    function buildSourceUrlWithBust() {
-      const sep = GOLD_SOURCE_URL.includes("?") ? "&" : "?";
-      return `${GOLD_SOURCE_URL}${sep}_t=${Date.now()}`;
-    }
-
-    async function fetchAllbeautyGoldPrice() {
-      const bustedSource = buildSourceUrlWithBust();
-      const endpoints = [
-        "https://api.allorigins.win/raw?url=" + encodeURIComponent(bustedSource),
-        "https://corsproxy.io/?" + encodeURIComponent(bustedSource),
-        "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(bustedSource),
-        "https://thingproxy.freeboard.io/fetch/" + bustedSource
-      ];
-
-      for (const url of endpoints) {
-        try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 5500);
-          const res = await fetch(url, {
-            cache: "no-store",
-            signal: controller.signal
-          });
-          clearTimeout(timer);
-          if (!res.ok) continue;
-          const html = await res.text();
-          const barSell = parseGoldBarSellPrice(html);
-          if (barSell) {
-            return barSell + GOLD_OFFSET;
-          }
-        } catch (_) {}
-      }
-      return null;
     }
 
     async function syncGoldPrice() {
@@ -502,22 +501,22 @@
       priceLabel = "同步中...";
       render();
 
-      const synced = await fetchAllbeautyGoldPrice();
+      const synced = await fetchRepoGoldPrice();
       if (synced) {
-        const updatedAt = getTaiwanTimeStr();
-        currentGoldPrice = synced;
-        priceLabel = `即時牌價 (${updatedAt})`;
+        const twTime = formatIsoToTaiwan(synced.updatedAt) || `${getTaiwanDateStr()} ${getTaiwanTimeStr()}`;
+        currentGoldPrice = synced.price;
+        currentUpdatedAtText = twTime;
+        priceLabel = "牌價已同步";
         try {
           localStorage.setItem(CACHE_KEY, JSON.stringify({
-            price: synced,
-            date: getTaiwanDateStr(),
-            time: updatedAt,
+            price: synced.price,
+            time: twTime,
             ts: Date.now()
           }));
         } catch (_) {}
       } else {
         priceLabel = prevLabel === "同步中..."
-          ? (currentGoldPrice === DEFAULT_GOLD_PRICE ? "參考牌價" : "快取牌價")
+          ? (currentUpdatedAtText ? `快取牌價 (${currentUpdatedAtText})` : "參考牌價")
           : prevLabel;
       }
 
