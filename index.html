@@ -90,20 +90,6 @@
       color: var(--muted);
     }
 
-    .mini-btn {
-      padding: 4px 10px;
-      font-size: 0.82rem;
-      border: 1px solid #d5c8b1;
-      border-radius: 8px;
-      background: #fff;
-      color: var(--ink);
-      cursor: pointer;
-    }
-
-    .mini-btn:hover {
-      background: #f3ece0;
-    }
-
     .grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -238,9 +224,8 @@
           今日報價金價：<span id="goldPriceText">15,467</span> 元／錢
         </div>
         <div class="price-meta">
-          <span id="priceDateText">2026/12/24 14:14:00</span>
+          <span id="priceDateText">2026/12/24 14:57:36</span>
           <span id="priceStatus">金價僅供參考</span>
-          <button type="button" class="mini-btn" id="refreshPriceBtn">重抓金價</button>
         </div>
       </div>
 
@@ -332,7 +317,6 @@
     const weightInput = document.getElementById("weightInput");
     const minusBtn = document.getElementById("minusBtn");
     const plusBtn = document.getElementById("plusBtn");
-    const refreshPriceBtn = document.getElementById("refreshPriceBtn");
 
     function formatDollar(num) {
       return "$" + Math.round(num).toLocaleString("zh-Hant-TW");
@@ -475,10 +459,6 @@
       if (isSyncing) return;
 
       isSyncing = true;
-      const prevLabel = priceLabel;
-      priceLabel = "同步中...";
-      render();
-
       const synced = await fetchRepoGoldPrice();
       if (synced) {
         currentGoldPrice = synced.price;
@@ -489,8 +469,6 @@
             ts: Date.now()
           }));
         } catch (_) {}
-      } else {
-        priceLabel = prevLabel === "同步中..." ? "金價僅供參考" : prevLabel;
       }
 
       isSyncing = false;
@@ -534,10 +512,6 @@
         commitWeightInput();
         weightInput.blur();
       }
-    });
-
-    refreshPriceBtn.addEventListener("click", () => {
-      syncGoldPrice();
     });
 
     window.addEventListener("storage", (e) => {
