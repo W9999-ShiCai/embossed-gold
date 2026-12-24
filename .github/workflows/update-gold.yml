@@ -26,13 +26,13 @@ jobs:
         run: node scripts/fetch-gold.mjs
 
       - name: Commit if changed
-        run: |
-          if git diff --quiet gold-price.json; then
-            echo "No price change"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.io"
-          git add gold-price.json
-          git commit -m "chore: update gold price $(date -u +'%Y-%m-%d %H:%M UTC')"
-          git push
+     run: |
+       if [ -z "$(git status --porcelain gold-price.json)" ]; then
+         echo "No price change"
+         exit 0
+       fi
+       git config user.name "github-actions[bot]"
+       git config user.email "41898282+github-actions[bot]@users.noreply.github.io"
+       git add gold-price.json
+       git commit -m "chore: update gold price $(date -u +'%Y-%m-%d %H:%M UTC')"
+       git push
