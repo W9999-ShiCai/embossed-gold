@@ -235,10 +235,10 @@
 
       <div class="price-bar">
         <div class="price-main">
-          今日報價金價：<span id="goldPriceText">15,590</span> 元／錢
+          今日報價金價：<span id="goldPriceText">15,467</span> 元／錢
         </div>
         <div class="price-meta">
-          <span id="priceDateText">2026/12/24</span>
+          <span id="priceDateText">2026/12/24 14:14:00</span>
           <span id="priceStatus">金價僅供參考</span>
           <button type="button" class="mini-btn" id="refreshPriceBtn">重抓金價</button>
         </div>
@@ -265,7 +265,7 @@
       <div class="summary">
         <div class="row">
           <span>黃金金額（免稅，金重 × 金價）</span>
-          <strong id="goldAmountText">$15,590</strong>
+          <strong id="goldAmountText">$15,467</strong>
         </div>
         <div class="row">
           <span>工資（未稅）</span>
@@ -277,11 +277,11 @@
         </div>
         <div class="row total-excl">
           <span>總計（未稅）</span>
-          <span id="totalExclText">$27,390</span>
+          <span id="totalExclText">$27,267</span>
         </div>
         <div class="row total-incl">
           <span>總計（含稅）</span>
-          <span id="totalInclText">$27,980</span>
+          <span id="totalInclText">$27,857</span>
         </div>
       </div>
 
@@ -299,9 +299,9 @@
   </div>
 
   <script>
-    const GOLD_OFFSET = 750;
-    const DEFAULT_BAR_SELL_PRICE = 14840;
-    const DEFAULT_GOLD_PRICE = DEFAULT_BAR_SELL_PRICE + GOLD_OFFSET; // 15590
+    const GOLD_OFFSET = 600;
+    const DEFAULT_BAR_SELL_PRICE = 14867;
+    const DEFAULT_GOLD_PRICE = DEFAULT_BAR_SELL_PRICE + GOLD_OFFSET; // 15467
     const LABOR_STEP_WEIGHT = 3.0;
     const LABOR_STEP_FEE = 500;
     const SIZE_2_3QIAN_EXTRA = 500;
@@ -323,7 +323,6 @@
     ];
 
     let currentGoldPrice = DEFAULT_GOLD_PRICE;
-    let currentUpdatedAtText = "";
     let priceLabel = "金價僅供參考";
     let isSyncing = false;
     let currentSizeId = SIZES[0].id;
@@ -357,38 +356,22 @@
       return extra;
     }
 
-    function getTaiwanDateStr() {
-      return new Date().toLocaleDateString("zh-TW", {
-        timeZone: "Asia/Taipei",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-      });
-    }
-
-    function getTaiwanTimeStr() {
-      return new Date().toLocaleTimeString("zh-TW", {
-        timeZone: "Asia/Taipei",
-        hour12: false,
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit"
-      });
-    }
-
-    function formatIsoToTaiwan(isoStr) {
-      if (!isoStr) return "";
-      const d = new Date(isoStr);
-      if (Number.isNaN(d.getTime())) return "";
-      return d.toLocaleString("zh-TW", {
+    function getTaiwanDateTimeStr() {
+      return new Date().toLocaleString("zh-TW", {
         timeZone: "Asia/Taipei",
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
         hour: "2-digit",
         minute: "2-digit",
+        second: "2-digit",
         hour12: false
       });
+    }
+
+    function renderClock() {
+      const el = document.getElementById("priceDateText");
+      if (el) el.textContent = getTaiwanDateTimeStr();
     }
 
     function render() {
@@ -403,8 +386,7 @@
       const totalExcl = goldAmount + laborSubtotal;
       const totalIncl = totalExcl + taxAmount;
 
-      document.getElementById("priceDateText").textContent =
-        currentUpdatedAtText || getTaiwanDateStr();
+      renderClock();
       document.getElementById("priceStatus").textContent = priceLabel;
       document.getElementById("goldPriceText").textContent =
         Math.round(currentGoldPrice).toLocaleString("zh-Hant-TW");
@@ -455,7 +437,6 @@
           const cache = JSON.parse(cacheRaw);
           if (cache && typeof cache.price === "number" && cache.price > 5000) {
             currentGoldPrice = cache.price;
-            currentUpdatedAtText = cache.time || "";
             priceLabel = "金價僅供參考";
           }
         }
@@ -483,10 +464,7 @@
               : null;
 
         if (!price) return null;
-        return {
-          price,
-          updatedAt: data.updatedAt || ""
-        };
+        return { price };
       } catch (_) {
         clearTimeout(timer);
         return null;
@@ -503,14 +481,11 @@
 
       const synced = await fetchRepoGoldPrice();
       if (synced) {
-        const twTime = formatIsoToTaiwan(synced.updatedAt) || `${getTaiwanDateStr()} ${getTaiwanTimeStr()}`;
         currentGoldPrice = synced.price;
-        currentUpdatedAtText = twTime;
         priceLabel = "金價僅供參考";
         try {
           localStorage.setItem(CACHE_KEY, JSON.stringify({
             price: synced.price,
-            time: twTime,
             ts: Date.now()
           }));
         } catch (_) {}
@@ -574,13 +549,17 @@
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
+        renderClock();
         syncGoldPrice();
       }
     });
 
     window.addEventListener("focus", () => {
+      renderClock();
       syncGoldPrice();
     });
+
+    setInterval(renderClock, 1000);
 
     setInterval(() => {
       if (document.visibilityState === "visible") {
