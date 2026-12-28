@@ -2,7 +2,7 @@ name: Update Gold Price
 
 on:
   schedule:
-  - cron: "*/10 * * * 1-6"
+  - cron: "*/5 * * * 1-6"
   workflow_dispatch: {}
 
 permissions:
