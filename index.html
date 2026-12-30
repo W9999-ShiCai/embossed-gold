@@ -110,14 +110,14 @@
               type="number"
               min="1000"
               step="10"
-              value="15365"
+              value="15123"
               class="w-full bg-black/50 border border-amber-500/40 rounded-xl pl-20 pr-14 py-3 text-2xl sm:text-3xl font-extrabold text-amber-100 focus:outline-none focus:border-amber-300"
             />
             <span class="absolute right-4 top-1/2 -translate-y-1/2 text-amber-200/75 text-base font-semibold">/ 錢</span>
           </div>
 
           <p id="priceSyncStatus" class="text-xs text-amber-200/65 mt-1.5">
-            更新時間：2026-12-28 10:53:07
+            更新時間：讀取中...
           </p>
         </div>
 
@@ -264,10 +264,8 @@
 
       <!-- Media Container -->
       <div class="w-full h-[55vh] sm:h-[62vh] rounded-xl overflow-hidden bg-black/60 flex items-center justify-center relative">
-        <!-- Image View -->
         <div id="modalImageView" class="w-full h-full flex items-center justify-center"></div>
 
-        <!-- Video View -->
         <div id="modalVideoView" class="hidden w-full h-full flex items-center justify-center">
           <video
             id="modalVideoEl"
@@ -291,12 +289,12 @@
 
   <script>
     // ===== 金價與工資設定 =====
-    const GOLD_PRICE_ADDON = 750;
-    const LAST_UPDATED = "2026-12-28 10:53:07";
-    const GOLD_PRICE_SOURCE_URL = "https://www.allbeauty.com.tw/GoldPrice/";
+    const GOLD_PRICE_ADDON = 0; // gold-price.json 的 goldPrice 已含 offset[span_1](start_span)[span_1](end_span)
+    const AUTO_SYNC_INTERVAL_MS = 5 * 60 * 1000;
+    const GOLD_PRICE_SOURCE_URL = "https://www.allbeauty.com.tw/GoldPrice/index.php?mobile=no";
     const GOLD_PRICE_PROXY_ENDPOINTS = [
-      (u) => u,
       (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+      (u) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
       (u) => `https://r.jina.ai/http://${u.replace(/^https?:\/\//, "")}`,
     ];
     const EXTRA_LABOR_STEP_QIAN = 3;
@@ -331,6 +329,8 @@
     let selectedSizeIndex = 0;
     let currentWeight = sizes[0].minW;
     let activeDesign = null;
+    let lastSyncedAt = null;
+    let isSyncingPrice = false;
 
     // ===== DOM =====
     const goldPriceEl = document.getElementById("goldPrice");
@@ -368,7 +368,6 @@
 
     const fmt = (n) => Math.round(n).toLocaleString("zh-TW");
 
-    // 2寸特例：只算3錢加重500；3寸起超過最輕金重後，每滿3錢一階+500（例：3寸最輕2錢，5錢+500，8錢+1000）
     function calcLabor(sizeObj, weight) {
       let steps = 0;
       if (sizeObj.id === "2寸") {
@@ -386,6 +385,24 @@
       const d = new Date();
       const pad = (v) => String(v).padStart(2, "0");
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function formatUpdatedAt(raw) {
+      if (!raw) return formatNow();
+      const d = new Date(raw);
+      if (Number.isNaN(d.getTime())) return String(raw);
+      const parts = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      }).formatToParts(d);
+      const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+      return `${map.year}-${map.month}-${map.day} ${map.hour}:${map.minute}:${map.second}`;
     }
 
     function parseGoldPriceHtml(html) {
@@ -414,17 +431,43 @@
       }
     }
 
-    async function trySyncGoldPrice() {
+    async function fetchLocalGoldPriceJson() {
+      const res = await fetch(`./gold-price.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const rawPrice = Number(data.goldPrice ?? data.price ?? data.finalPrice ?? data.barSellPrice);
+      if (!rawPrice || Number.isNaN(rawPrice) || rawPrice <= 0) {
+        throw new Error("Invalid price in gold-price.json");
+      }
+      const updatedAt = formatUpdatedAt(data.updatedAt ?? data.updated_at ?? data.time);
+      return { finalPrice: Math.round(rawPrice), updatedAt };
+    }
+
+    async function trySyncGoldPrice({ silent = false } = {}) {
+      if (isSyncingPrice) return;
+      isSyncingPrice = true;
       syncPriceBtnEl.disabled = true;
       syncPriceBtnEl.textContent = "更新中...";
       try {
+        try {
+          const local = await fetchLocalGoldPriceJson();
+          goldPriceEl.value = local.finalPrice;
+          lastSyncedAt = local.updatedAt;
+          priceSyncStatusEl.textContent = `更新時間：${lastSyncedAt}（已自動同步）`;
+          updateCalculation();
+          return;
+        } catch (_) {
+          // 讀不到 local JSON 才改走備援代理
+        }
+
         for (const buildUrl of GOLD_PRICE_PROXY_ENDPOINTS) {
           try {
             const html = await fetchWithTimeout(buildUrl(GOLD_PRICE_SOURCE_URL));
             const parsed = parseGoldPriceHtml(html);
             if (parsed) {
               goldPriceEl.value = parsed.finalPrice;
-              priceSyncStatusEl.textContent = `更新時間：${parsed.updatedAt}`;
+              lastSyncedAt = parsed.updatedAt;
+              priceSyncStatusEl.textContent = `更新時間：${lastSyncedAt}（已自動同步）`;
               updateCalculation();
               return;
             }
@@ -434,8 +477,14 @@
         }
         throw new Error("All endpoints failed");
       } catch (_) {
-        priceSyncStatusEl.textContent = `更新時間：${LAST_UPDATED}`;
+        const fallbackLabel = lastSyncedAt
+          ? `${lastSyncedAt}（本次連線失敗，保留前次牌價）`
+          : `尚未同步（連線失敗，請手動輸入或稍後再試）`;
+        if (!silent || !lastSyncedAt) {
+          priceSyncStatusEl.textContent = `更新時間：${fallbackLabel}`;
+        }
       } finally {
+        isSyncingPrice = false;
         syncPriceBtnEl.disabled = false;
         syncPriceBtnEl.textContent = "↻ 更新金價";
       }
@@ -614,8 +663,12 @@
       mediaModalEl.classList.remove("flex");
     }
 
-    goldPriceEl.addEventListener("input", updateCalculation);
-    syncPriceBtnEl.addEventListener("click", trySyncGoldPrice);
+    goldPriceEl.addEventListener("input", () => {
+      lastSyncedAt = formatNow();
+      priceSyncStatusEl.textContent = `更新時間：${lastSyncedAt}（手動修改）`;
+      updateCalculation();
+    });
+    syncPriceBtnEl.addEventListener("click", () => trySyncGoldPrice({ silent: false }));
 
     goldWeightRangeEl.addEventListener("input", () => {
       currentWeight = Number(goldWeightRangeEl.value);
@@ -640,10 +693,19 @@
       if (e.target === mediaModalEl) closeModal();
     });
 
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        trySyncGoldPrice({ silent: true });
+      }
+    });
+
     renderSizeButtons();
     syncWeightControls();
     updateCalculation();
     renderDesigns();
+
+    trySyncGoldPrice({ silent: true });
+    setInterval(() => trySyncGoldPrice({ silent: true }), AUTO_SYNC_INTERVAL_MS);
   </script>
 </body>
 </html>
