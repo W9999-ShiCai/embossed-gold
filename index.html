@@ -220,7 +220,7 @@
         <div>
           <h2 class="font-serif-tc text-xl sm:text-2xl font-bold text-amber-200">可挑選黃金版型一覽</h2>
           <p class="text-xs sm:text-sm text-amber-200/70 mt-0.5">
-            共 9 款經典純金金牌版型供您參考挑選（點擊圖片放大後可切換觀看展示影片）
+            共 15 款經典純金金牌版型供您參考挑選（點擊圖片放大後可切換觀看展示影片）
           </p>
         </div>
       </div>
@@ -290,7 +290,7 @@
   <script>
     // ===== 金價與工資設定 =====
     const GOLD_PRICE_ADDON = 0; // gold-price.json 的 goldPrice 已含 offset
-    const SYNC_INTERVAL_MINUTES = 5;
+    const SYNC_INTERVAL_MINUTES = 5; // 準點對齊間隔（可改為 60 改為每小時整點）
     const GOLD_PRICE_SOURCE_URL = "https://www.allbeauty.com.tw/GoldPrice/index.php?mobile=no";
     const GOLD_PRICE_PROXY_ENDPOINTS = [
       (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
@@ -316,8 +316,14 @@
     const designs = [
       { code: "圖一", name: "素面", file: "圖一素面.jpg", video: "浮雕素面.mov", desc: "經典簡約素面雕邊，字體清晰大器。" },
       { code: "圖二", name: "雙龍", file: "圖二雙龍.jpg", video: "浮雕素面.mov", desc: "雙龍護佑祥雲紋飾，莊嚴尊貴。" },
+      { code: "圖三", name: "版型三", file: "圖三版型三.jpg", video: "浮雕素面.mov", desc: "請依實際版型更新說明。" },
+      { code: "圖四", name: "版型四", file: "圖四版型四.jpg", video: "浮雕素面.mov", desc: "請依實際版型更新說明。" },
+      { code: "圖五", name: "版型五", file: "圖五版型五.jpg", video: "浮雕素面.mov", desc: "請依實際版型更新說明。" },
+      { code: "圖六", name: "版型六", file: "圖六版型六.jpg", video: "浮雕素面.mov", desc: "請依實際版型更新說明。" },
       { code: "圖七", name: "龍戲珠", file: "圖七龍戲珠.jpg", video: "浮雕素面.mov", desc: "雙龍戲珠立體浮雕，象徵圓滿吉祥。" },
       { code: "圖八", name: "單龍祥舞", file: "圖八單龍翔舞.jpg", video: "浮雕素面.mov", desc: "單龍騰雲翔舞，氣勢磅礴。" },
+      { code: "圖九", name: "版型九", file: "圖九版型九.jpg", video: "浮雕素面.mov", desc: "請依實際版型更新說明。" },
+      { code: "圖十", name: "版型十", file: "圖十版型十.jpg", video: "浮雕素面.mov", desc: "請依實際版型更新說明。" },
       { code: "圖十一", name: "龜蛇版", file: "圖十一龜蛇版.jpg", video: "浮雕素面.mov", desc: "龜蛇朝聖搭配招財進寶，玄天上帝首選。" },
       { code: "圖十二", name: "龍財進寶", file: "圖十二龍財進寶.jpg", video: "浮雕素面.mov", desc: "雙龍守聚寶盆與元寶，財運亨通。" },
       { code: "圖十三", name: "龍聚寶盆", file: "圖十三龍聚寶盆.jpg", video: "浮雕素面.mov", desc: "聚寶盆滿載金銀元寶，納福聚財。" },
@@ -406,14 +412,6 @@
       } else {
         priceSyncStatusEl.textContent = `更新時間：${nowText}（已自動同步）`;
       }
-    }
-
-    function getNextAlignedSlotText(intervalMinutes = SYNC_INTERVAL_MINUTES) {
-      const now = new Date();
-      const stepMs = intervalMinutes * 60 * 1000;
-      const next = new Date(Math.ceil((now.getTime() + 1) / stepMs) * stepMs);
-      const pad = (v) => String(v).padStart(2, "0");
-      return `${pad(next.getHours())}:${pad(next.getMinutes())}:00`;
     }
 
     function scheduleAlignedSync() {
