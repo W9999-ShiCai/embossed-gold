@@ -3,548 +3,647 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>W999.9浮雕金牌-試算表</title>
+  <title>Ｗ999.9浮雕金牌-試算表</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f8f5ef;
-      --card: #ffffff;
-      --ink: #221d16;
-      --muted: #6c6255;
-      --gold: #b58429;
-      --gold-dark: #8e6317;
-      --line: #e5dccb;
-      --line-btn: #06c755;
-      --line-btn-dark: #05a847;
-      --soft: #fcfaf6;
+      --gold-100: #fff3c4;
+      --gold-300: #f3cf6c;
+      --gold-500: #d4a63a;
+      --gold-700: #9d711d;
     }
-
-    *,
-    *::before,
-    *::after {
-      box-sizing: border-box;
-    }
-
     body {
-      margin: 0;
-      padding: 20px 14px 40px;
-      font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      line-height: 1.6;
+      font-family: "Noto Sans TC", sans-serif;
+      background: radial-gradient(circle at top, #2a2011 0%, #120f0b 45%, #090806 100%);
+      color: #f5efe2;
+      min-height: 100vh;
     }
-
-    .wrap {
-      max-width: 820px;
-      margin: 0 auto;
+    .font-serif-tc {
+      font-family: "Noto Serif TC", serif;
     }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 22px;
-      box-shadow: 0 8px 24px rgba(34, 29, 22, 0.06);
+    .gold-text {
+      background: linear-gradient(135deg, #fff4cb 0%, #e6be58 45%, #b88725 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
-
-    h1 {
-      margin: 0 0 6px;
-      font-size: 1.5rem;
-      color: var(--gold-dark);
+    .gold-card {
+      background: linear-gradient(180deg, rgba(42, 33, 20, 0.85) 0%, rgba(20, 16, 11, 0.92) 100%);
+      border: 1px solid rgba(212, 166, 58, 0.28);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
     }
-
-    .sub {
-      margin: 0 0 16px;
-      font-size: 0.94rem;
-      color: var(--muted);
-    }
-
-    .price-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
-      background: var(--soft);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 13px 16px;
-      margin-bottom: 18px;
-    }
-
-    .price-main {
-      font-size: 1.06rem;
+    .gold-btn {
+      background: linear-gradient(135deg, #f3cf6c 0%, #d4a63a 55%, #a87920 100%);
+      color: #181209;
       font-weight: 700;
+      transition: transform 0.15s ease, filter 0.15s ease;
     }
-
-    .price-main span {
-      color: var(--gold-dark);
-      font-size: 1.24rem;
+    .gold-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
     }
-
-    .price-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-
-    @media (max-width: 600px) {
-      .grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .field label {
-      display: block;
-      font-size: 0.92rem;
+    .size-btn.active,
+    .tab-btn.active {
+      background: linear-gradient(135deg, #f3cf6c 0%, #c9962c 100%);
+      color: #181209;
+      border-color: #fff3c4;
       font-weight: 700;
-      margin-bottom: 6px;
+      box-shadow: 0 0 16px rgba(212, 166, 58, 0.35);
     }
-
-    .field-hint {
-      margin-top: 6px;
-      font-size: 0.84rem;
-      color: var(--muted);
+    .size-btn.active .size-dim {
+      color: #2b1f09;
     }
-
-    select,
-    input[type="text"] {
-      width: 100%;
-      padding: 11px 12px;
-      font-size: 1rem;
-      border: 1px solid #d5c8b1;
-      border-radius: 10px;
-      background: #fff;
-      color: var(--ink);
+    input[type="range"] {
+      accent-color: #e2b84e;
     }
-
-    .weight-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .step-btn {
-      width: 46px;
-      height: 46px;
-      flex: 0 0 46px;
-      border: 1px solid #d5c8b1;
-      border-radius: 10px;
-      background: var(--soft);
-      color: var(--ink);
-      font-size: 1.25rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .step-btn:active {
-      background: #efe6d5;
-    }
-
-    .summary {
-      background: var(--soft);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 16px 18px;
-      margin-bottom: 18px;
-    }
-
-    .row {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 9px 0;
-      border-bottom: 1px dashed #e6dcc8;
-      font-size: 0.98rem;
-    }
-
-    .row:last-child {
-      border-bottom: none;
-    }
-
-    .row.total-excl {
-      margin-top: 6px;
-      padding-top: 12px;
-      font-size: 1.1rem;
-      font-weight: 800;
-      color: var(--ink);
-    }
-
-    .row.total-incl {
-      padding-top: 10px;
-      font-size: 1.26rem;
-      font-weight: 800;
-      color: var(--gold-dark);
-    }
-
-    .action-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 14px;
-      align-items: center;
-    }
-
-    .btn-line {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 12px 24px;
-      border-radius: 10px;
-      background: var(--line-btn);
-      color: #ffffff;
-      font-size: 1rem;
-      font-weight: 700;
-      text-decoration: none;
-      box-shadow: 0 4px 12px rgba(6, 199, 85, 0.22);
-    }
-
-    .btn-line:hover {
-      background: var(--line-btn-dark);
-    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #14100b; }
+    ::-webkit-scrollbar-thumb { background: #6b5220; border-radius: 999px; }
   </style>
 </head>
-<body>
-  <div class="wrap">
-    <div class="card">
-      <h1>W999.9浮雕金牌-試算表</h1>
-      <p class="sub">本試算僅供參考，實際成交金額與製作細節以公司專員最終確認為準。</p>
-
-      <div class="price-bar">
-        <div class="price-main">
-          今日報價金價：<span id="goldPriceText">15,467</span> 元／錢
-        </div>
-        <div class="price-meta">
-          <span id="priceDateText">2026/12/24 14:57:36</span>
-          <span id="priceStatus">金價僅供參考</span>
-        </div>
+<body class="antialiased pb-16">
+  <!-- Header -->
+  <header class="border-b border-amber-500/20 bg-black/40 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="font-serif-tc text-2xl sm:text-3xl font-black tracking-wider gold-text">
+          Ｗ999.9浮雕金牌-試算表
+        </h1>
+        <p class="text-xs sm:text-sm text-amber-200/75 mt-0.5">
+          本試算僅供參考,實際成交價格以公司專員最終確認為主
+        </p>
       </div>
+    </div>
+  </header>
 
-      <div class="grid">
-        <div class="field">
-          <label for="sizeSelect">尺寸規格</label>
-          <select id="sizeSelect"></select>
-          <div class="field-hint" id="panelSizeText">黃金版面：約寬6cmX高5cm</div>
+  <main class="max-w-6xl mx-auto px-4 mt-8 space-y-12">
+    <!-- Section 1: Instant Quote Calculator -->
+    <section id="calculator" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: Controls -->
+      <div class="lg:col-span-7 gold-card rounded-2xl p-6 space-y-6">
+        <div class="flex items-center justify-between border-b border-amber-500/20 pb-3">
+          <h2 class="font-serif-tc text-xl font-bold text-amber-200">⚡ 即時報價試算</h2>
+          <span class="text-xs text-amber-200/60">單位：新台幣 (NT$) / 台錢</span>
         </div>
 
-        <div class="field">
-          <label for="weightInput">金重（錢）</label>
-          <div class="weight-row">
-            <button type="button" class="step-btn" id="minusBtn" aria-label="減少金重">－</button>
-            <input type="text" id="weightInput" inputmode="decimal" autocomplete="off" />
-            <button type="button" class="step-btn" id="plusBtn" aria-label="增加金重">＋</button>
+        <!-- Gold Price Input -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <label for="goldPrice" class="text-base font-medium text-amber-100">
+              今日黃金牌價
+            </label>
+            <button
+              id="syncPriceBtn"
+              type="button"
+              class="text-xs px-3 py-1 rounded-lg border border-amber-400/40 text-amber-200 hover:bg-amber-400/15 transition cursor-pointer"
+            >
+              ↻ 更新金價
+            </button>
           </div>
-          <div class="field-hint" id="weightRangeText">最輕1.00~最重3.00 錢</div>
+
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400 text-xl sm:text-2xl font-extrabold">NT$</span>
+            <input
+              id="goldPrice"
+              type="number"
+              min="1000"
+              step="10"
+              value="15365"
+              class="w-full bg-black/50 border border-amber-500/40 rounded-xl pl-20 pr-14 py-3 text-2xl sm:text-3xl font-extrabold text-amber-100 focus:outline-none focus:border-amber-300"
+            />
+            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-amber-200/75 text-base font-semibold">/ 錢</span>
+          </div>
+
+          <p id="priceSyncStatus" class="text-xs text-amber-200/65 mt-1.5">
+            更新時間：2026-12-28 10:53:07
+          </p>
+        </div>
+
+        <!-- Size Selector -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-base font-medium text-amber-100">選擇金牌尺寸（台寸）</label>
+            <span id="selectedSizeDim" class="text-sm sm:text-base text-amber-300 font-semibold"></span>
+          </div>
+          <div id="sizeGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+        </div>
+
+        <!-- Weight Slider & Input -->
+        <div class="bg-black/35 border border-amber-500/20 rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="goldWeightInput" class="text-base font-medium text-amber-100">
+              調整黃金重量（台錢）
+            </label>
+            <div class="flex items-center gap-2">
+              <input
+                id="goldWeightInput"
+                type="number"
+                step="0.01"
+                class="w-32 bg-black/60 border border-amber-500/40 rounded-lg px-3 py-1.5 text-right text-xl sm:text-2xl font-extrabold text-amber-200 focus:outline-none focus:border-amber-300"
+              />
+              <span class="text-base font-semibold text-amber-200/85">錢</span>
+            </div>
+          </div>
+
+          <input
+            id="goldWeightRange"
+            type="range"
+            step="0.01"
+            class="w-full cursor-pointer"
+          />
+
+          <div class="flex justify-between text-sm sm:text-base text-amber-200/75">
+            <span>最輕：<strong id="minWeightLabel" class="text-amber-300 text-base sm:text-lg font-extrabold"></strong> 錢</span>
+            <span>建議區間</span>
+            <span>最重：<strong id="maxWeightLabel" class="text-amber-300 text-base sm:text-lg font-extrabold"></strong> 錢</span>
+          </div>
         </div>
       </div>
 
-      <div class="summary">
-        <div class="row">
-          <span>黃金金額（免稅，金重 × 金價）</span>
-          <strong id="goldAmountText">$15,467</strong>
+      <!-- Right: Live Quote Summary -->
+      <aside class="lg:col-span-5 gold-card rounded-2xl p-6 lg:sticky lg:top-24 border-amber-400/50">
+        <h2 class="font-serif-tc text-xl font-bold text-amber-200 border-b border-amber-500/20 pb-3">
+          📋 估價明細
+        </h2>
+
+        <div class="mt-4 space-y-3.5 text-base sm:text-lg">
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-amber-100/75 shrink-0">金牌尺寸</span>
+            <span id="summarySize" class="text-xl sm:text-2xl font-bold text-amber-100 text-right whitespace-nowrap">-</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-amber-100/75 shrink-0">參考版面大小</span>
+            <span id="summaryDim" class="text-lg sm:text-xl font-semibold text-amber-100/95 text-right whitespace-nowrap">-</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-amber-100/75 shrink-0">黃金重量</span>
+            <span id="summaryWeight" class="text-xl sm:text-2xl font-extrabold text-amber-300 text-right whitespace-nowrap">-</span>
+          </div>
+
+          <div class="border-t border-amber-500/20 pt-3.5 space-y-2.5">
+            <div class="flex flex-wrap justify-between items-baseline gap-2">
+              <span class="text-amber-100/75">黃金金額（免稅，金重Ｘ金價）</span>
+              <span id="summaryGoldValue" class="text-xl sm:text-2xl font-bold text-amber-100 text-right whitespace-nowrap">-</span>
+            </div>
+            <div class="flex flex-wrap justify-between items-baseline gap-2">
+              <span class="text-amber-100/75 shrink-0">工資（未稅）</span>
+              <span id="summaryLabor" class="text-lg sm:text-xl font-bold text-amber-100 text-right">-</span>
+            </div>
+            <div class="flex flex-wrap justify-between items-baseline gap-2">
+              <span class="text-amber-100/75 shrink-0">營業稅（僅工資5%）</span>
+              <span id="summaryTax" class="text-xl sm:text-2xl font-bold text-amber-100 text-right whitespace-nowrap">-</span>
+            </div>
+          </div>
+
+          <div class="border-t border-amber-400/40 pt-4 mt-2 space-y-3">
+            <div class="flex items-baseline justify-between gap-3">
+              <span class="font-serif-tc text-lg sm:text-xl font-bold text-amber-200 shrink-0 whitespace-nowrap">預估總金額（未稅）</span>
+              <span id="summaryTotalUntaxed" class="font-serif-tc text-3xl sm:text-4xl font-black gold-text text-right whitespace-nowrap">NT$ 0</span>
+            </div>
+            <div class="flex items-baseline justify-between gap-3">
+              <span class="font-serif-tc text-lg sm:text-xl font-bold text-amber-200 shrink-0 whitespace-nowrap">預估總金額（含稅）</span>
+              <span id="summaryTotal" class="font-serif-tc text-3xl sm:text-4xl font-black gold-text text-right whitespace-nowrap">NT$ 0</span>
+            </div>
+            <p class="text-base sm:text-lg font-medium text-amber-200/85 mt-3">
+              ＊實際成交金額以公司專員最終確認為主＊
+            </p>
+          </div>
         </div>
-        <div class="row">
-          <span>工資（未稅）</span>
-          <strong id="laborDetailText">$11,800</strong>
-        </div>
-        <div class="row">
-          <span>營業稅（僅工資 5%）</span>
-          <strong id="taxAmountText">$590</strong>
-        </div>
-        <div class="row total-excl">
-          <span>總計（未稅）</span>
-          <span id="totalExclText">$27,267</span>
-        </div>
-        <div class="row total-incl">
-          <span>總計（含稅）</span>
-          <span id="totalInclText">$27,857</span>
+      </aside>
+    </section>
+
+    <!-- Section 2: Purely Showcase Designs -->
+    <section id="designs" class="space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 class="font-serif-tc text-xl sm:text-2xl font-bold text-amber-200">可挑選黃金版型一覽</h2>
+          <p class="text-xs sm:text-sm text-amber-200/70 mt-0.5">
+            共 9 款經典純金金牌版型供您參考挑選（點擊圖片放大後可切換觀看展示影片）
+          </p>
         </div>
       </div>
 
-      <div class="action-bar">
-        <a
-          class="btn-line"
-          href="https://lin.ee/N1hfhdA"
-          target="_blank"
-          rel="noopener noreferrer"
+      <div id="designGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+  </main>
+
+  <!-- Image / Video Preview Modal -->
+  <div
+    id="mediaModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4"
+  >
+    <div class="relative max-w-2xl w-full gold-card rounded-2xl p-4 sm:p-6">
+      <button
+        id="closeModalBtn"
+        type="button"
+        class="absolute right-3 top-3 w-9 h-9 rounded-full bg-black/70 border border-amber-400/40 text-amber-200 hover:bg-amber-400/20 flex items-center justify-center cursor-pointer z-10"
+        aria-label="關閉預覽"
+      >
+        ✕
+      </button>
+
+      <!-- Tabs: Image / Video -->
+      <div class="flex items-center justify-center gap-2 mb-4">
+        <button
+          id="tabImageBtn"
+          type="button"
+          class="tab-btn active px-4 py-1.5 rounded-full border border-amber-500/35 bg-black/40 text-amber-100 text-sm transition cursor-pointer"
         >
-          聯繫 LINE 客服
-        </a>
+          🖼 圖片預覽
+        </button>
+        <button
+          id="tabVideoBtn"
+          type="button"
+          class="tab-btn px-4 py-1.5 rounded-full border border-amber-500/35 bg-black/40 text-amber-100 text-sm transition cursor-pointer"
+        >
+          🎬 觀看影片
+        </button>
       </div>
+
+      <!-- Media Container -->
+      <div class="w-full h-[55vh] sm:h-[62vh] rounded-xl overflow-hidden bg-black/60 flex items-center justify-center relative">
+        <!-- Image View -->
+        <div id="modalImageView" class="w-full h-full flex items-center justify-center"></div>
+
+        <!-- Video View -->
+        <div id="modalVideoView" class="hidden w-full h-full flex items-center justify-center">
+          <video
+            id="modalVideoEl"
+            class="w-full h-full object-contain bg-black"
+            controls
+            playsinline
+          >
+            您的瀏覽器不支援播放此影片格式。
+          </video>
+          <div id="videoFallbackMsg" class="hidden flex-col items-center justify-center text-center p-6 text-amber-200/75 text-sm">
+            <p class="font-bold text-amber-200 mb-1">無法載入展示影片</p>
+            <p>請確認影片檔 <span id="missingVideoName" class="text-amber-300 font-mono"></span> 是否已放在與此網頁相同的資料夾中。</p>
+          </div>
+        </div>
+      </div>
+
+      <h3 id="modalTitle" class="font-serif-tc text-xl font-bold text-amber-200 text-center mt-4"></h3>
+      <p id="modalDesc" class="text-sm text-amber-100/70 text-center mt-1"></p>
     </div>
   </div>
 
   <script>
-    const GOLD_OFFSET = 600;
-    const DEFAULT_BAR_SELL_PRICE = 14867;
-    const DEFAULT_GOLD_PRICE = DEFAULT_BAR_SELL_PRICE + GOLD_OFFSET; // 15467
-    const LABOR_STEP_WEIGHT = 3.0;
-    const LABOR_STEP_FEE = 500;
-    const SIZE_2_3QIAN_EXTRA = 500;
-    const WEIGHT_STEP = 0.05;
-    const SYNC_INTERVAL_MS = 20 * 1000;
-    const CACHE_KEY = "w9999_allbeauty_gold_cache_v1";
-    const GOLD_JSON_URL = "./gold-price.json";
+    // ===== 金價與工資設定 =====
+    const GOLD_PRICE_ADDON = 750;
+    const LAST_UPDATED = "2026-12-28 10:53:07";
+    const GOLD_PRICE_SOURCE_URL = "https://www.allbeauty.com.tw/GoldPrice/";
+    const GOLD_PRICE_PROXY_ENDPOINTS = [
+      (u) => u,
+      (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+      (u) => `https://r.jina.ai/http://${u.replace(/^https?:\/\//, "")}`,
+    ];
+    const EXTRA_LABOR_STEP_QIAN = 3;
+    const EXTRA_LABOR_PER_STEP = 500;
+    const LABOR_TAX_RATE = 0.05;
 
-    const SIZES = [
-      { id: "2寸", label: "2寸（台寸）", panel: "約寬6cmX高5cm", minWeight: 1.00, maxWeight: 3.00, baseLabor: 11800 },
-      { id: "3寸", label: "3寸（台寸）", panel: "約寬9cmX高7cm", minWeight: 2.00, maxWeight: 10.00, baseLabor: 13800 },
-      { id: "4寸", label: "4寸（台寸）", panel: "約寬12cmX高9.5cm", minWeight: 3.00, maxWeight: 15.00, baseLabor: 18800 },
-      { id: "5寸", label: "5寸（台寸）", panel: "約寬15cmX高12cm", minWeight: 4.00, maxWeight: 20.00, baseLabor: 23800 },
-      { id: "6寸", label: "6寸（台寸）", panel: "約寬18cmX高13.5cm", minWeight: 5.00, maxWeight: 30.00, baseLabor: 28800 },
-      { id: "7寸", label: "7寸（台寸）", panel: "約寬21cmX高17cm", minWeight: 8.00, maxWeight: 35.00, baseLabor: 39600 },
-      { id: "8寸", label: "8寸（台寸）", panel: "約寬24.5cmX高19.5cm", minWeight: 10.00, maxWeight: 60.00, baseLabor: 52800 },
-      { id: "9寸", label: "9寸（台寸）", panel: "約寬27cmX高21.5cm", minWeight: 20.00, maxWeight: 60.00, baseLabor: 64800 },
-      { id: "1尺", label: "1尺（台寸）", panel: "約寬30cmX高24cm", minWeight: 30.00, maxWeight: 60.00, baseLabor: 79800 }
+    const sizes = [
+      { id: "2寸", name: "2寸(台寸)", dim: "約寬6cm × 高5cm", labor: 11800, minW: 1.00, maxW: 3.00 },
+      { id: "3寸", name: "3寸(台寸)", dim: "約寬9cm × 高7cm", labor: 13800, minW: 2.00, maxW: 10.00 },
+      { id: "4寸", name: "4寸(台寸)", dim: "約寬12cm × 高9.5cm", labor: 18800, minW: 3.00, maxW: 15.00 },
+      { id: "5寸", name: "5寸(台寸)", dim: "約寬15cm × 高12cm", labor: 23800, minW: 4.00, maxW: 20.00 },
+      { id: "6寸", name: "6寸(台寸)", dim: "約寬18cm × 高13.5cm", labor: 28800, minW: 5.00, maxW: 30.00 },
+      { id: "7寸", name: "7寸(台寸)", dim: "約寬21cm × 高17cm", labor: 39600, minW: 8.00, maxW: 35.00 },
+      { id: "8寸", name: "8寸(台寸)", dim: "約寬24.5cm × 高19.5cm", labor: 52800, minW: 10.00, maxW: 60.00 },
+      { id: "9寸", name: "9寸(台寸)", dim: "約寬27cm × 高21.5cm", labor: 64800, minW: 20.00, maxW: 60.00 },
+      { id: "1尺", name: "1尺(台寸)", dim: "約寬30cm × 高24cm", labor: 79800, minW: 30.00, maxW: 60.00 },
     ];
 
-    let currentGoldPrice = DEFAULT_GOLD_PRICE;
-    let priceLabel = "金價僅供參考";
-    let isSyncing = false;
-    let currentSizeId = SIZES[0].id;
-    let currentWeight = SIZES[0].minWeight;
+    const designs = [
+      { code: "圖一", name: "素面", file: "圖一素面.jpg", video: "浮雕素面.mov", desc: "經典簡約素面雕邊，字體清晰大器。" },
+      { code: "圖二", name: "雙龍", file: "圖二雙龍.jpg", video: "浮雕素面.mov", desc: "雙龍護佑祥雲紋飾，莊嚴尊貴。" },
+      { code: "圖七", name: "龍戲珠", file: "圖七龍戲珠.jpg", video: "浮雕素面.mov", desc: "雙龍戲珠立體浮雕，象徵圓滿吉祥。" },
+      { code: "圖八", name: "單龍祥舞", file: "圖八單龍翔舞.jpg", video: "浮雕素面.mov", desc: "單龍騰雲翔舞，氣勢磅礴。" },
+      { code: "圖十一", name: "龜蛇版", file: "圖十一龜蛇版.jpg", video: "浮雕素面.mov", desc: "龜蛇朝聖搭配招財進寶，玄天上帝首選。" },
+      { code: "圖十二", name: "龍財進寶", file: "圖十二龍財進寶.jpg", video: "浮雕素面.mov", desc: "雙龍守聚寶盆與元寶，財運亨通。" },
+      { code: "圖十三", name: "龍聚寶盆", file: "圖十三龍聚寶盆.jpg", video: "浮雕素面.mov", desc: "聚寶盆滿載金銀元寶，納福聚財。" },
+      { code: "圖十四", name: "麒麟二", file: "圖十四麒麟二.jpg", video: "浮雕素面.mov", desc: "祥瑞麒麟踏雲護駕，鎮宅平安。" },
+      { code: "圖十五", name: "雙虎寶盆", file: "圖十五雙虎寶盆.jpg", video: "浮雕素面.mov", desc: "雙虎護聚寶盆，金虎爺祈福招財款。" },
+    ];
 
-    const sizeSelect = document.getElementById("sizeSelect");
-    const weightInput = document.getElementById("weightInput");
-    const minusBtn = document.getElementById("minusBtn");
-    const plusBtn = document.getElementById("plusBtn");
+    // ===== 狀態 =====
+    let selectedSizeIndex = 0;
+    let currentWeight = sizes[0].minW;
+    let activeDesign = null;
 
-    function formatDollar(num) {
-      return "$" + Math.round(num).toLocaleString("zh-Hant-TW");
-    }
+    // ===== DOM =====
+    const goldPriceEl = document.getElementById("goldPrice");
+    const syncPriceBtnEl = document.getElementById("syncPriceBtn");
+    const priceSyncStatusEl = document.getElementById("priceSyncStatus");
+    const sizeGridEl = document.getElementById("sizeGrid");
+    const selectedSizeDimEl = document.getElementById("selectedSizeDim");
+    const goldWeightInputEl = document.getElementById("goldWeightInput");
+    const goldWeightRangeEl = document.getElementById("goldWeightRange");
+    const minWeightLabelEl = document.getElementById("minWeightLabel");
+    const maxWeightLabelEl = document.getElementById("maxWeightLabel");
 
-    function roundWeight(val) {
-      return Math.round(val * 100) / 100;
-    }
+    const summarySizeEl = document.getElementById("summarySize");
+    const summaryDimEl = document.getElementById("summaryDim");
+    const summaryWeightEl = document.getElementById("summaryWeight");
+    const summaryGoldValueEl = document.getElementById("summaryGoldValue");
+    const summaryLaborEl = document.getElementById("summaryLabor");
+    const summaryTaxEl = document.getElementById("summaryTax");
+    const summaryTotalUntaxedEl = document.getElementById("summaryTotalUntaxed");
+    const summaryTotalEl = document.getElementById("summaryTotal");
 
-    function getCurrentSize() {
-      return SIZES.find((s) => s.id === currentSizeId) || SIZES[0];
-    }
+    const designGridEl = document.getElementById("designGrid");
 
-    function calcExtraLabor(size, weight) {
-      const overweight = Math.max(0, weight - size.minWeight);
-      const steps = Math.floor((overweight + 1e-9) / LABOR_STEP_WEIGHT);
-      let extra = steps * LABOR_STEP_FEE;
-      if (size.id === "2寸" && Math.abs(weight - 3.0) < 1e-9) {
-        extra += SIZE_2_3QIAN_EXTRA;
-      }
-      return extra;
-    }
+    const mediaModalEl = document.getElementById("mediaModal");
+    const closeModalBtnEl = document.getElementById("closeModalBtn");
+    const tabImageBtnEl = document.getElementById("tabImageBtn");
+    const tabVideoBtnEl = document.getElementById("tabVideoBtn");
+    const modalImageViewEl = document.getElementById("modalImageView");
+    const modalVideoViewEl = document.getElementById("modalVideoView");
+    const modalVideoEl = document.getElementById("modalVideoEl");
+    const videoFallbackMsgEl = document.getElementById("videoFallbackMsg");
+    const missingVideoNameEl = document.getElementById("missingVideoName");
+    const modalTitleEl = document.getElementById("modalTitle");
+    const modalDescEl = document.getElementById("modalDesc");
 
-    function getTaiwanDateTimeStr() {
-      return new Date().toLocaleString("zh-TW", {
-        timeZone: "Asia/Taipei",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: false
-      });
-    }
+    const fmt = (n) => Math.round(n).toLocaleString("zh-TW");
 
-    function renderClock() {
-      const el = document.getElementById("priceDateText");
-      if (el) el.textContent = getTaiwanDateTimeStr();
-    }
-
-    function render() {
-      const size = getCurrentSize();
-      const weight = currentWeight;
-
-      const goldAmount = weight * currentGoldPrice;
-      const baseLabor = size.baseLabor;
-      const extraLabor = calcExtraLabor(size, weight);
-      const laborSubtotal = baseLabor + extraLabor;
-      const taxAmount = laborSubtotal * 0.05;
-      const totalExcl = goldAmount + laborSubtotal;
-      const totalIncl = totalExcl + taxAmount;
-
-      renderClock();
-      document.getElementById("priceStatus").textContent = priceLabel;
-      document.getElementById("goldPriceText").textContent =
-        Math.round(currentGoldPrice).toLocaleString("zh-Hant-TW");
-      document.getElementById("panelSizeText").textContent = `黃金版面：${size.panel}`;
-      document.getElementById("weightRangeText").textContent =
-        `最輕${size.minWeight.toFixed(2)}~最重${size.maxWeight.toFixed(2)} 錢`;
-      document.getElementById("goldAmountText").textContent = formatDollar(goldAmount);
-
-      if (extraLabor > 0) {
-        document.getElementById("laborDetailText").textContent =
-          `${formatDollar(laborSubtotal)}（原工資 ${Math.round(baseLabor).toLocaleString("zh-Hant-TW")} + 加重 ${Math.round(extraLabor).toLocaleString("zh-Hant-TW")}）`;
+    // 2寸特例：只算3錢加重500；3寸起超過最輕金重後，每滿3錢一階+500（例：3寸最輕2錢，5錢+500，8錢+1000）
+    function calcLabor(sizeObj, weight) {
+      let steps = 0;
+      if (sizeObj.id === "2寸") {
+        steps = weight >= 3 ? 1 : 0;
       } else {
-        document.getElementById("laborDetailText").textContent = formatDollar(laborSubtotal);
+        const diff = Math.max(0, weight - sizeObj.minW);
+        steps = Math.floor((diff + 1e-9) / EXTRA_LABOR_STEP_QIAN);
       }
-
-      document.getElementById("taxAmountText").textContent = formatDollar(taxAmount);
-      document.getElementById("totalExclText").textContent = formatDollar(totalExcl);
-      document.getElementById("totalInclText").textContent = formatDollar(totalIncl);
+      const extraLabor = steps * EXTRA_LABOR_PER_STEP;
+      const totalLabor = sizeObj.labor + extraLabor;
+      return { baseLabor: sizeObj.labor, extraLabor, totalLabor, steps };
     }
 
-    function commitWeightInput() {
-      const size = getCurrentSize();
-      const raw = parseFloat(weightInput.value.replace(/,/g, ""));
-      if (Number.isNaN(raw)) {
-        currentWeight = size.minWeight;
-      } else {
-        currentWeight = roundWeight(Math.min(size.maxWeight, Math.max(size.minWeight, raw)));
-      }
-      weightInput.value = currentWeight.toFixed(2);
-      render();
+    function formatNow() {
+      const d = new Date();
+      const pad = (v) => String(v).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     }
 
-    function initSizes() {
-      SIZES.forEach((s) => {
-        const opt = document.createElement("option");
-        opt.value = s.id;
-        opt.textContent = `${s.label}（最輕${s.minWeight.toFixed(2)}~最重${s.maxWeight.toFixed(2)}）`;
-        sizeSelect.appendChild(opt);
-      });
-      sizeSelect.value = currentSizeId;
-      weightInput.value = currentWeight.toFixed(2);
+    function parseGoldPriceHtml(html) {
+      const plain = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+      const match = plain.match(/黃金條塊\s*([\d]{2},[\d]{3}|[\d]{5})/);
+      if (!match) return null;
+      const basePrice = Number(match[1].replace(/,/g, ""));
+      if (Number.isNaN(basePrice) || basePrice < 5000 || basePrice > 99999) return null;
+      const timeMatch = plain.match(/\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}/);
+      return {
+        basePrice,
+        finalPrice: Math.round(basePrice + GOLD_PRICE_ADDON),
+        updatedAt: timeMatch ? timeMatch[0] : formatNow(),
+      };
     }
 
-    function loadSavedPriceState() {
+    async function fetchWithTimeout(url, timeoutMs = 6000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const cacheRaw = localStorage.getItem(CACHE_KEY);
-        if (cacheRaw) {
-          const cache = JSON.parse(cacheRaw);
-          if (cache && typeof cache.price === "number" && cache.price > 5000) {
-            currentGoldPrice = cache.price;
-            priceLabel = "金價僅供參考";
+        const res = await fetch(url, { cache: "no-store", signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.text();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function trySyncGoldPrice() {
+      syncPriceBtnEl.disabled = true;
+      syncPriceBtnEl.textContent = "更新中...";
+      try {
+        for (const buildUrl of GOLD_PRICE_PROXY_ENDPOINTS) {
+          try {
+            const html = await fetchWithTimeout(buildUrl(GOLD_PRICE_SOURCE_URL));
+            const parsed = parseGoldPriceHtml(html);
+            if (parsed) {
+              goldPriceEl.value = parsed.finalPrice;
+              priceSyncStatusEl.textContent = `更新時間：${parsed.updatedAt}`;
+              updateCalculation();
+              return;
+            }
+          } catch (_) {
+            // 嘗試下一個代理節點
           }
         }
-      } catch (_) {}
-    }
-
-    async function fetchRepoGoldPrice() {
-      const url = `${GOLD_JSON_URL}?_t=${Date.now()}`;
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 6000);
-      try {
-        const res = await fetch(url, {
-          cache: "no-store",
-          signal: controller.signal
-        });
-        clearTimeout(timer);
-        if (!res.ok) return null;
-
-        const data = await res.json();
-        const price =
-          typeof data.goldPrice === "number" && data.goldPrice > 5000
-            ? data.goldPrice
-            : typeof data.barSellPrice === "number" && data.barSellPrice > 5000
-              ? data.barSellPrice + (typeof data.offset === "number" ? data.offset : GOLD_OFFSET)
-              : null;
-
-        if (!price) return null;
-        return { price };
+        throw new Error("All endpoints failed");
       } catch (_) {
-        clearTimeout(timer);
-        return null;
+        priceSyncStatusEl.textContent = `更新時間：${LAST_UPDATED}`;
+      } finally {
+        syncPriceBtnEl.disabled = false;
+        syncPriceBtnEl.textContent = "↻ 更新金價";
       }
     }
 
-    async function syncGoldPrice() {
-      if (isSyncing) return;
+    function renderSizeButtons() {
+      sizeGridEl.innerHTML = sizes
+        .map(
+          (s, idx) => `
+          <button
+            type="button"
+            data-idx="${idx}"
+            class="size-btn py-2.5 px-3 rounded-xl border border-amber-500/30 bg-black/40 text-amber-100 transition cursor-pointer hover:border-amber-300/70 flex flex-col items-center justify-center gap-0.5 ${
+              idx === selectedSizeIndex ? "active" : ""
+            }"
+          >
+            <span class="text-base sm:text-lg font-bold leading-tight">${s.id}</span>
+            <span class="size-dim text-xs text-amber-200/75 leading-tight">${s.dim}</span>
+          </button>
+        `
+        )
+        .join("");
 
-      isSyncing = true;
-      const synced = await fetchRepoGoldPrice();
-      if (synced) {
-        currentGoldPrice = synced.price;
-        priceLabel = "金價僅供參考";
-        try {
-          localStorage.setItem(CACHE_KEY, JSON.stringify({
-            price: synced.price,
-            ts: Date.now()
-          }));
-        } catch (_) {}
-      }
-
-      isSyncing = false;
-      render();
+      sizeGridEl.querySelectorAll(".size-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectSize(Number(btn.dataset.idx));
+        });
+      });
     }
 
-    sizeSelect.addEventListener("change", () => {
-      currentSizeId = sizeSelect.value;
-      const size = getCurrentSize();
-      currentWeight = size.minWeight;
-      weightInput.value = currentWeight.toFixed(2);
-      render();
+    function selectSize(idx) {
+      selectedSizeIndex = idx;
+      const s = sizes[idx];
+      if (currentWeight < s.minW || currentWeight > s.maxW) {
+        currentWeight = s.minW;
+      }
+      renderSizeButtons();
+      syncWeightControls();
+      updateCalculation();
+    }
+
+    function syncWeightControls() {
+      const s = sizes[selectedSizeIndex];
+      selectedSizeDimEl.textContent = s.dim;
+      goldWeightRangeEl.min = s.minW;
+      goldWeightRangeEl.max = s.maxW;
+      goldWeightRangeEl.value = currentWeight;
+      goldWeightInputEl.min = s.minW;
+      goldWeightInputEl.max = s.maxW;
+      goldWeightInputEl.value = currentWeight.toFixed(2);
+      minWeightLabelEl.textContent = s.minW.toFixed(2);
+      maxWeightLabelEl.textContent = s.maxW.toFixed(2);
+    }
+
+    function updateCalculation() {
+      const goldPrice = Math.max(0, Number(goldPriceEl.value) || 0);
+      const s = sizes[selectedSizeIndex];
+      const goldValue = currentWeight * goldPrice;
+      const labor = calcLabor(s, currentWeight);
+      const tax = labor.totalLabor * LABOR_TAX_RATE;
+      const totalUntaxed = goldValue + labor.totalLabor;
+      const totalTaxed = totalUntaxed + tax;
+
+      summarySizeEl.textContent = s.name;
+      summaryDimEl.textContent = s.dim;
+      summaryWeightEl.textContent = `${currentWeight.toFixed(2)} 錢`;
+      summaryGoldValueEl.textContent = `NT$ ${fmt(goldValue)}`;
+      summaryLaborEl.textContent = labor.extraLabor > 0
+        ? `NT$ ${fmt(labor.totalLabor)}（原工資 ${fmt(labor.baseLabor)} + 加重${fmt(labor.extraLabor)}）`
+        : `NT$ ${fmt(labor.totalLabor)}`;
+      summaryTaxEl.textContent = `NT$ ${fmt(tax)}`;
+      summaryTotalUntaxedEl.textContent = `NT$ ${fmt(totalUntaxed)}`;
+      summaryTotalEl.textContent = `NT$ ${fmt(totalTaxed)}`;
+    }
+
+    function renderDesigns() {
+      designGridEl.innerHTML = designs
+        .map(
+          (d, idx) => `
+          <article
+            data-idx="${idx}"
+            class="gold-card rounded-2xl overflow-hidden cursor-pointer group transition hover:border-amber-300/70 hover:-translate-y-1"
+          >
+            <div class="relative aspect-square bg-black/50 overflow-hidden flex items-center justify-center">
+              <img
+                src="${d.file}"
+                alt="${d.code}【${d.name}】"
+                class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div class="hidden flex-col items-center justify-center text-center p-6 w-full h-full bg-gradient-to-br from-amber-900/40 via-black/80 to-amber-950/60">
+                <span class="text-xs tracking-widest text-amber-300/80 border border-amber-400/40 rounded-full px-3 py-1 mb-3">${d.code}</span>
+                <span class="font-serif-tc text-2xl font-bold gold-text">【${d.name}】</span>
+                <span class="text-xs text-amber-200/50 mt-3">將 ${d.file} 置於同資料夾即可顯示圖片</span>
+              </div>
+              <span class="absolute top-3 left-3 bg-black/70 border border-amber-400/40 text-amber-200 text-xs font-bold px-2.5 py-1 rounded-full">
+                ${d.code}
+              </span>
+              <span class="absolute bottom-3 right-3 bg-black/75 border border-amber-400/40 text-amber-200 text-xs px-2.5 py-1 rounded-full flex items-center gap-1">
+                🎬 含影片
+              </span>
+            </div>
+            <div class="p-4">
+              <h3 class="font-serif-tc text-lg font-bold text-amber-200">【${d.name}】</h3>
+              <p class="text-xs text-amber-100/70 mt-1">${d.desc}</p>
+            </div>
+          </article>
+        `
+        )
+        .join("");
+
+      designGridEl.querySelectorAll("article").forEach((card) => {
+        card.addEventListener("click", () => {
+          openModal(designs[Number(card.dataset.idx)]);
+        });
+      });
+    }
+
+    function switchModalTab(mode) {
+      if (mode === "image") {
+        tabImageBtnEl.classList.add("active");
+        tabVideoBtnEl.classList.remove("active");
+        modalImageViewEl.classList.remove("hidden");
+        modalVideoViewEl.classList.add("hidden");
+        modalVideoEl.pause();
+      } else {
+        tabVideoBtnEl.classList.add("active");
+        tabImageBtnEl.classList.remove("active");
+        modalImageViewEl.classList.add("hidden");
+        modalVideoViewEl.classList.remove("hidden");
+        videoFallbackMsgEl.classList.add("hidden");
+        videoFallbackMsgEl.classList.remove("flex");
+        modalVideoEl.classList.remove("hidden");
+        if (activeDesign) {
+          if (!modalVideoEl.src.endsWith(encodeURI(activeDesign.video))) {
+            modalVideoEl.src = activeDesign.video;
+            modalVideoEl.load();
+          }
+          modalVideoEl.play().catch(() => {});
+        }
+      }
+    }
+
+    modalVideoEl.addEventListener("error", () => {
+      modalVideoEl.classList.add("hidden");
+      videoFallbackMsgEl.classList.remove("hidden");
+      videoFallbackMsgEl.classList.add("flex");
+      missingVideoNameEl.textContent = activeDesign ? activeDesign.video : "";
     });
 
-    minusBtn.addEventListener("click", () => {
-      const size = getCurrentSize();
-      currentWeight = roundWeight(Math.max(size.minWeight, currentWeight - WEIGHT_STEP));
-      weightInput.value = currentWeight.toFixed(2);
-      render();
+    function openModal(design) {
+      activeDesign = design;
+      modalTitleEl.textContent = `${design.code}【${design.name}】`;
+      modalDescEl.textContent = design.desc;
+      modalImageViewEl.innerHTML = `
+        <img
+          src="${design.file}"
+          alt="${design.code}【${design.name}】"
+          class="w-full h-full object-contain"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+        />
+        <div class="hidden flex-col items-center justify-center text-center p-8">
+          <span class="font-serif-tc text-3xl font-bold gold-text">${design.code}【${design.name}】</span>
+          <span class="text-sm text-amber-200/60 mt-3">找不到圖片檔：${design.file}</span>
+        </div>
+      `;
+      modalVideoEl.src = design.video;
+      switchModalTab("image");
+      mediaModalEl.classList.remove("hidden");
+      mediaModalEl.classList.add("flex");
+    }
+
+    function closeModal() {
+      modalVideoEl.pause();
+      mediaModalEl.classList.add("hidden");
+      mediaModalEl.classList.remove("flex");
+    }
+
+    goldPriceEl.addEventListener("input", updateCalculation);
+    syncPriceBtnEl.addEventListener("click", trySyncGoldPrice);
+
+    goldWeightRangeEl.addEventListener("input", () => {
+      currentWeight = Number(goldWeightRangeEl.value);
+      goldWeightInputEl.value = currentWeight.toFixed(2);
+      updateCalculation();
     });
 
-    plusBtn.addEventListener("click", () => {
-      const size = getCurrentSize();
-      currentWeight = roundWeight(Math.min(size.maxWeight, currentWeight + WEIGHT_STEP));
-      weightInput.value = currentWeight.toFixed(2);
-      render();
-    });
-
-    weightInput.addEventListener("input", () => {
-      const raw = parseFloat(weightInput.value.replace(/,/g, ""));
-      if (!Number.isNaN(raw) && raw >= 0) {
-        currentWeight = raw;
-        render();
+    goldWeightInputEl.addEventListener("input", () => {
+      const val = Number(goldWeightInputEl.value);
+      if (!isNaN(val) && val >= 0) {
+        currentWeight = val;
+        const s = sizes[selectedSizeIndex];
+        goldWeightRangeEl.value = Math.min(Math.max(val, s.minW), s.maxW);
+        updateCalculation();
       }
     });
 
-    weightInput.addEventListener("blur", commitWeightInput);
-    weightInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        commitWeightInput();
-        weightInput.blur();
-      }
+    tabImageBtnEl.addEventListener("click", () => switchModalTab("image"));
+    tabVideoBtnEl.addEventListener("click", () => switchModalTab("video"));
+    closeModalBtnEl.addEventListener("click", closeModal);
+    mediaModalEl.addEventListener("click", (e) => {
+      if (e.target === mediaModalEl) closeModal();
     });
 
-    window.addEventListener("storage", (e) => {
-      if (e.key === CACHE_KEY) {
-        loadSavedPriceState();
-        render();
-      }
-    });
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") {
-        renderClock();
-        syncGoldPrice();
-      }
-    });
-
-    window.addEventListener("focus", () => {
-      renderClock();
-      syncGoldPrice();
-    });
-
-    setInterval(renderClock, 1000);
-
-    setInterval(() => {
-      if (document.visibilityState === "visible") {
-        syncGoldPrice();
-      }
-    }, SYNC_INTERVAL_MS);
-
-    initSizes();
-    loadSavedPriceState();
-    render();
-    syncGoldPrice();
+    renderSizeButtons();
+    syncWeightControls();
+    updateCalculation();
+    renderDesigns();
   </script>
 </body>
 </html>
