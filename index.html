@@ -289,8 +289,8 @@
 
   <script>
     // ===== 金價與工資設定 =====
-    const GOLD_PRICE_ADDON = 0; // gold-price.json 的 goldPrice 已含 offset[span_1](start_span)[span_1](end_span)
-    const AUTO_SYNC_INTERVAL_MS = 5 * 60 * 1000;
+    const GOLD_PRICE_ADDON = 0; // gold-price.json 的 goldPrice 已含 offset
+    const SYNC_INTERVAL_MINUTES = 5;
     const GOLD_PRICE_SOURCE_URL = "https://www.allbeauty.com.tw/GoldPrice/index.php?mobile=no";
     const GOLD_PRICE_PROXY_ENDPOINTS = [
       (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
@@ -329,8 +329,9 @@
     let selectedSizeIndex = 0;
     let currentWeight = sizes[0].minW;
     let activeDesign = null;
-    let lastSyncedAt = null;
+    let statusMode = "synced"; // "synced" | "manual" | "fallback"
     let isSyncingPrice = false;
+    let alignedTimerId = null;
 
     // ===== DOM =====
     const goldPriceEl = document.getElementById("goldPrice");
@@ -381,16 +382,7 @@
       return { baseLabor: sizeObj.labor, extraLabor, totalLabor, steps };
     }
 
-    function formatNow() {
-      const d = new Date();
-      const pad = (v) => String(v).padStart(2, "0");
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-    }
-
-    function formatUpdatedAt(raw) {
-      if (!raw) return formatNow();
-      const d = new Date(raw);
-      if (Number.isNaN(d.getTime())) return String(raw);
+    function formatNowTaiwan() {
       const parts = new Intl.DateTimeFormat("sv-SE", {
         timeZone: "Asia/Taipei",
         year: "numeric",
@@ -400,9 +392,40 @@
         minute: "2-digit",
         second: "2-digit",
         hour12: false,
-      }).formatToParts(d);
+      }).formatToParts(new Date());
       const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
       return `${map.year}-${map.month}-${map.day} ${map.hour}:${map.minute}:${map.second}`;
+    }
+
+    function renderSyncStatus() {
+      const nowText = formatNowTaiwan();
+      if (statusMode === "manual") {
+        priceSyncStatusEl.textContent = `更新時間：${nowText}（手動修改）`;
+      } else if (statusMode === "fallback") {
+        priceSyncStatusEl.textContent = `更新時間：${nowText}（連線失敗，保留目前牌價）`;
+      } else {
+        priceSyncStatusEl.textContent = `更新時間：${nowText}（已自動同步）`;
+      }
+    }
+
+    function getNextAlignedSlotText(intervalMinutes = SYNC_INTERVAL_MINUTES) {
+      const now = new Date();
+      const stepMs = intervalMinutes * 60 * 1000;
+      const next = new Date(Math.ceil((now.getTime() + 1) / stepMs) * stepMs);
+      const pad = (v) => String(v).padStart(2, "0");
+      return `${pad(next.getHours())}:${pad(next.getMinutes())}:00`;
+    }
+
+    function scheduleAlignedSync() {
+      if (alignedTimerId) clearTimeout(alignedTimerId);
+      const now = new Date();
+      const stepMs = SYNC_INTERVAL_MINUTES * 60 * 1000;
+      const nextMs = Math.ceil((now.getTime() + 1) / stepMs) * stepMs;
+      const delay = Math.max(250, nextMs - now.getTime());
+      alignedTimerId = setTimeout(async () => {
+        await trySyncGoldPrice({ silent: true });
+        scheduleAlignedSync();
+      }, delay);
     }
 
     function parseGoldPriceHtml(html) {
@@ -411,11 +434,9 @@
       if (!match) return null;
       const basePrice = Number(match[1].replace(/,/g, ""));
       if (Number.isNaN(basePrice) || basePrice < 5000 || basePrice > 99999) return null;
-      const timeMatch = plain.match(/\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}/);
       return {
         basePrice,
         finalPrice: Math.round(basePrice + GOLD_PRICE_ADDON),
-        updatedAt: timeMatch ? timeMatch[0] : formatNow(),
       };
     }
 
@@ -439,8 +460,7 @@
       if (!rawPrice || Number.isNaN(rawPrice) || rawPrice <= 0) {
         throw new Error("Invalid price in gold-price.json");
       }
-      const updatedAt = formatUpdatedAt(data.updatedAt ?? data.updated_at ?? data.time);
-      return { finalPrice: Math.round(rawPrice), updatedAt };
+      return { finalPrice: Math.round(rawPrice) };
     }
 
     async function trySyncGoldPrice({ silent = false } = {}) {
@@ -452,8 +472,8 @@
         try {
           const local = await fetchLocalGoldPriceJson();
           goldPriceEl.value = local.finalPrice;
-          lastSyncedAt = local.updatedAt;
-          priceSyncStatusEl.textContent = `更新時間：${lastSyncedAt}（已自動同步）`;
+          statusMode = "synced";
+          renderSyncStatus();
           updateCalculation();
           return;
         } catch (_) {
@@ -466,8 +486,8 @@
             const parsed = parseGoldPriceHtml(html);
             if (parsed) {
               goldPriceEl.value = parsed.finalPrice;
-              lastSyncedAt = parsed.updatedAt;
-              priceSyncStatusEl.textContent = `更新時間：${lastSyncedAt}（已自動同步）`;
+              statusMode = "synced";
+              renderSyncStatus();
               updateCalculation();
               return;
             }
@@ -477,12 +497,8 @@
         }
         throw new Error("All endpoints failed");
       } catch (_) {
-        const fallbackLabel = lastSyncedAt
-          ? `${lastSyncedAt}（本次連線失敗，保留前次牌價）`
-          : `尚未同步（連線失敗，請手動輸入或稍後再試）`;
-        if (!silent || !lastSyncedAt) {
-          priceSyncStatusEl.textContent = `更新時間：${fallbackLabel}`;
-        }
+        statusMode = "fallback";
+        renderSyncStatus();
       } finally {
         isSyncingPrice = false;
         syncPriceBtnEl.disabled = false;
@@ -664,8 +680,8 @@
     }
 
     goldPriceEl.addEventListener("input", () => {
-      lastSyncedAt = formatNow();
-      priceSyncStatusEl.textContent = `更新時間：${lastSyncedAt}（手動修改）`;
+      statusMode = "manual";
+      renderSyncStatus();
       updateCalculation();
     });
     syncPriceBtnEl.addEventListener("click", () => trySyncGoldPrice({ silent: false }));
@@ -695,7 +711,9 @@
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
+        renderSyncStatus();
         trySyncGoldPrice({ silent: true });
+        scheduleAlignedSync();
       }
     });
 
@@ -703,9 +721,11 @@
     syncWeightControls();
     updateCalculation();
     renderDesigns();
+    renderSyncStatus();
 
+    setInterval(renderSyncStatus, 1000);
     trySyncGoldPrice({ silent: true });
-    setInterval(() => trySyncGoldPrice({ silent: true }), AUTO_SYNC_INTERVAL_MS);
+    scheduleAlignedSync();
   </script>
 </body>
 </html>
